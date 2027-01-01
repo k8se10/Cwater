@@ -25,9 +25,9 @@
 | Ripples | slowest 23 cm/s at 1.7 cm; shorter ones are driven by tension | Source: arxiv.org/pdf/cond-mat/9909148 and others | the small waves' speed |
 | A puddle's height | at most 2 x 2.7 mm x sin(half the rim's angle) | Source (2.7 mm), rest general | 2.5 mm on concrete |
 | Drops on glass | slide when weight > width x tension x (cos back - cos front) | Source: Furmidge, PMC12080332 | glass.hpp; runs from about 3.5 mm across |
-| Sound | a bubble rings at 3.3 / radius Hz | Source: Minnaert | not built yet: each splash could ring by itself |
+| Sound | a bubble rings at 3.3 / radius Hz | Source: Minnaert | `sound.hpp`: the stronger the water, the larger the bubbles and the deeper the recording is played |
 
-Not built yet: steam, mist that laser light shows up in, sound, people and things that float, water running down walls, ripples of single drops on the pool.
+Not built yet: mist that laser light shows up in, people and things that float, water running down walls, ripples of single drops on the pool.
 
 ## Any fluid
 
@@ -111,3 +111,15 @@ Not there: ice that carries a person, floes that drift, snow, salt.
 ## Blood that sets
 
 Blood in the open begins to set after 3 to 15 minutes (a general-audience article; depends on how much, where and how warm) and is a jelly soon after: here from 4 to 8 minutes. A normal clot ends at 40 to 60 % of the blood's room, most of it within four hours; the rest is serum, which stands at the rim. Dried blood turns from red to brown as its haemoglobin oxidises. What holds a set clot still (about 50 Pa) and how it thickens before it sets are guesses. `suite clot`.
+
+## Splashes, wakes, climbing and sound
+
+Looked up on 1 January 2027, unless it says otherwise.
+
+- **Crowns**: how high one gets grows with the Weber number (We^4/5 in one study of a drop on a deep pool, We^5/7 in another: the sources do not agree), how deep the hole is with We^1/5 T^2/5. At a high Froude number the column that follows is thick and slow. What is used here is simpler: the sheet leaves at up to 1.2 times the speed of what fell in, slower later, and no higher than a few times its width.
+- **Going in**: a smooth wetted ball only pulls air in behind it from about 7 m/s on; below that the splash stays with it.
+- **Waves round what moves**: below 23 cm/s it makes no steady waves at all. Above that, short ripples stand before it and the long ones trail behind in a wedge of 19.5 degrees to each side. Before a round post the water stands higher with its speed, by its Froude number.
+- **Running up a slope**: without friction to U^2 / 2g; in the laboratory on average about 60 percent of that (bores from a broken dam on a plane beach). The thin tongue is braked with a friction factor of .02 to .06, several times as much as a deep stream.
+- **Falling over a ledge**: a parabola from the edge, thinner the faster it gets (general). How soon it tears is a guess.
+- **Lumps in smoke**: smoke is never spread evenly in a cell, and that is why it has an edge (general). How large the lumps are and how clear it is between them is chosen by eye.
+- **Sound**: a bubble rings at 3.26 / radius (Minnaert). How loud a stream is for the power it loses is a guess.

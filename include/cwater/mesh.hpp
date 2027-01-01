@@ -46,6 +46,8 @@ public:
         bool Filled(float x, float y, float z) { return Stops(int(std::floor(x / kCell)), int(std::floor(y / kCell)), z); }
         float Under(int X, int Y, float z, uint8_t* made = nullptr) { float q = -1e9f; Any(X, Y, [&](const Span& o) { if (o.hi < z && o.hi > q) { q = o.hi; if (made) *made = o.made; } return false; }); return q; } // the nearest ground below a height
     };
+    // Exactly how high it is there: the highest thing below a height, straight from the triangles
+    float Height(float x, float y, float below) const { const int a = Tile_(x) - a0_, b = Tile_(y) - b0_; if (a < 0 || b < 0 || a >= na_ || b >= nb_) return -1e9f; const size_t k = size_t(b) * na_ + a; float best = -1e9f; for (uint32_t q = from_[k]; q < from_[k + 1]; ++q) { const float* p = &xyz_[size_t(list_[q]) * 9]; const float d = (p[3] - p[0]) * (p[7] - p[1]) - (p[6] - p[0]) * (p[4] - p[1]); if (std::fabs(d) < 1e-9f) continue; const float U = x - p[0], V = y - p[1], s = (U * (p[7] - p[1]) - (p[6] - p[0]) * V) / d, t = ((p[3] - p[0]) * V - U * (p[4] - p[1])) / d; if (s < -1e-4f || t < -1e-4f || s + t > 1.0001f) continue; const float z = p[2] + s * (p[5] - p[2]) + t * (p[8] - p[2]); if (z < below && z > best) best = z; } return best; }
     // Cells of any size with something in them: what three lines through the middle of each, one along each axis, would meet. o: the lowest corner of n by n by n cells of h metres
     template <class F> void Cells(const float* o, float h, int n, F set) const
     {
