@@ -90,6 +90,9 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 - **The surface** has waves of its own, with surface tension: rings from every raindrop, a wake behind whoever wades, echoes from the walls. What moves deep down hardly stirs it, as in reality.
 - **Heat** boils water where it touches hot ground, and it steams. Lava gets a skin, glows through its cracks and ends as rock.
 - **Steam and smoke** are air that is calculated: warm air rises, what condenses gives its heat back, and walls, ceilings and doorways turn it aside. Five boxes, one in the other, with cells from 5 cm to 80 cm, reach 50 metres to each side. Weaker cards leave out the finest.
+- **Ice** grows from the surface, as fast as real cold lets it: 4 cm in a day at -10 °C. It stills the waves, catches drops, and breaks under whatever is heavy or fast enough. A dial makes time run faster.
+- **Thickness changes:** fluids stiffen as they cool, and what has something stirred into it stiffens as it dries.
+- **Things that drive through it** take their room, push a bow wave, throw spray, part the smoke, and are held back by the drag.
 - **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge falls.
 - **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
 

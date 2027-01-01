@@ -95,6 +95,19 @@ Researched for the simulation of the air over the fluids (`gas.hpp`, `walls.hpp`
 | Molten steel | iron oxide dust (looked up: main part of a converter's fume), carbon monoxide | always | rust-brown smoke, sparks |
 | Mercury | mercury vapour | always, more when warm; boils at 357 C (general) | cannot be seen |
 
+## Cold: ice, and what thickens
+
+General knowledge, not looked up for this: the numbers are the usual textbook ones.
+
+| What | Number | Here |
+| --- | --- | --- |
+| Ice grows from below as fast as the heat of freezing gets out through it (Stefan) | 334 kJ/kg, 917 kg/m3, 2.2 W/(m K) | `heat.hpp`, Ice; 3.8 cm after a day at -10 C with next to no wind |
+| The air takes the heat from its surface | 11 + 4 x wind, W/(m2 K) | the same |
+| Below 4 C the coldest water stays on top | 30 cm of it are cooled | the same |
+| What dries thickens by how close together what is in it has come (Krieger and Dougherty) | (1 - share / 0.68) to the power of -2.5 | `heat.hpp`, Step, with a guessed share of solids for each fluid |
+
+Not there: ice that carries a person, floes that drift, snow, salt.
+
 ## Blood that sets
 
 Blood in the open begins to set after 3 to 15 minutes (a general-audience article; depends on how much, where and how warm) and is a jelly soon after: here from 4 to 8 minutes. A normal clot ends at 40 to 60 % of the blood's room, most of it within four hours; the rest is serum, which stands at the rim. Dried blood turns from red to brown as its haemoglobin oxidises. What holds a set clot still (about 50 Pa) and how it thickens before it sets are guesses. `suite clot`.
