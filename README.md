@@ -89,6 +89,8 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 - **Pools, rivers and floods** run on processor threads of their own, over any ground you give them: fronts, waves, dams, narrow gaps, rough ground, and ground that drinks and dries.
 - **The surface** has waves of its own, with surface tension: rings from every raindrop, a wake behind whoever wades, echoes from the walls. What moves deep down hardly stirs it, as in reality.
 - **Heat** boils water where it touches hot ground, and it steams. Lava gets a skin, glows through its cracks and ends as rock.
+- **Steam and smoke** are air that is calculated: warm air rises, what condenses gives its heat back, and walls, ceilings and doorways turn it aside. Five boxes, one in the other, with cells from 5 cm to 80 cm, reach 50 metres to each side. Weaker cards leave out the finest.
+- **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge falls.
 - **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
 
 <a id="on-your-glass"></a>
@@ -115,7 +117,7 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 |---|---|---|
 | Only the nearest pool is calculated and drawn in full | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Others wait until you come near |
 | One fluid at a time | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Two different ones can't meet yet |
-| Steam is drawn, not calculated | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | It rises and drifts, but doesn't flow round things. A simulation of the air is next |
+| The new air has only been timed on a small graphics chip | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | A step takes up to 110 ms there with the finest cells, so it drops them by itself. Larger cards have not been timed yet |
 | No water under roofs or down walls | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | The pool has one height at each place |
 | Steep sides of a heap look coarse | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | The pool is worked out in squares of 25 cm |
 | Reflections of what is outside the picture | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | They are a guess |

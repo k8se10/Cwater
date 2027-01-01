@@ -79,7 +79,7 @@ Every fluid but water is drawn by its own optics (`looks.hpp`, one line each). W
 
 ## What each of them gives off
 
-Researched for a simulation of the air over the fluids; of this only steam over water is built so far. "Looked up": read in a source on 1 January 2027. "General": textbook knowledge, not looked up.
+Researched for the simulation of the air over the fluids (`gas.hpp`, `walls.hpp`, passes 24 to 28 and 31 to 33 of `drops.comp`). The air is incompressible, on a staggered grid, carried along by third-order curves that never go beyond their neighbours, with pressure by red-black relaxation. Water vapour is kept as one sum with the drops in it: how much is drops follows from how warm it is, and condensing gives back 2,500 K for each kilogram in a kilogram of air. Not built yet: gases that burn, poison or put out fires. "Looked up": read in a source on 1 January 2027. "General": textbook knowledge, not looked up.
 
 | Fluid | What comes off it | When | How it leaves, how it looks |
 |---|---|---|---|

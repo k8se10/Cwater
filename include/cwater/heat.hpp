@@ -8,7 +8,7 @@ struct Layer {
     fluid::Fluid f = fluid::kFluids[0]; float air = 15, humid = .7f, rho = 1000, water = 1e-3f; // the air's warmth and dampness; density and thickness of water where the fluid has none of its own
     std::vector<float> warm, under, skin, boil, steam, rock; /* rock: how much of it has set there, m */ // of the fluid; of the ground below it; how thick the skin on it is, m; how hard it boils, 0..1; what has gone off as steam, kg/m2
     bool stays = false; // nothing goes out or in: to check the sums
-    std::vector<float> next_; double gone = 0, set = 0; // kg boiled away, m3 that have set
+    std::vector<float> next_; std::vector<double> rows_; double gone = 0, set = 0; // kg boiled away, m3 that have set
     void Start(const flow::Water& w, const fluid::Fluid& x) { f = x; const size_t n = w.depth.size(); warm.assign(n, x.warm); under.assign(n, air); skin.assign(n, 0); boil.assign(n, 0); steam.assign(n, 0); gone = set = 0; if (rock.size() != n) rock.assign(n, 0); }
     void Clear(flow::Water& w) { for (size_t i = 0; i < rock.size(); ++i) { w.ground[i] -= rock[i]; rock[i] = 0; } } // the ground as it was
     float Density() const { return f.density > 0 ? f.density : rho; }
@@ -19,14 +19,14 @@ struct Layer {
         if (skin_ < 2e-4f) return float(by(C)); double lo = air, hi = C; for (int i = 0; i < 18; ++i) { const double S = (lo + hi) / 2; (by(float(S)) > f.holdsHeat * (C - S) / skin_ ? hi : lo) = S; } return float(by(float((lo + hi) / 2))); // through a skin: as much comes up through it as leaves
     }
     // Carried along with the flow: each square gets what was where its fluid comes from. Dry ground has no say in it
-    void Drift(const flow::Water& w, std::vector<float>& q, float seconds)
+    void Drift(flow::Water& w, std::vector<float>& q, float seconds)
     {
-        next_ = q; for (int y = 1; y < w.h - 1; ++y) for (int x = 1; x < w.w - 1; ++x) { const size_t i = w.At(x, y); if (w.depth[i] < 1e-5f) continue; const float a = .5f * (w.u[i] + w.u[i - 1]), b = .5f * (w.v[i] + w.v[i - w.w]); if (std::fabs(a) + std::fabs(b) < 1e-5f) continue; const float fx = std::min(std::max(x - a * seconds / w.cell, 0.f), w.w - 1.001f), fy = std::min(std::max(y - b * seconds / w.cell, 0.f), w.h - 1.001f); const int X = int(fx), Y = int(fy); const float p = fx - X, r = fy - Y; float sum = 0, all = 0; for (int k = 0; k < 4; ++k) { const size_t j = w.At(X + (k & 1), Y + (k >> 1)); if (w.depth[j] < 1e-5f) continue; const float m = (k & 1 ? p : 1 - p) * (k >> 1 ? r : 1 - r); sum += m * q[j]; all += m; } if (all > 1e-4f) next_[i] = sum / all; } q.swap(next_);
+        next_ = q; w.Bands([&](int ya, int yb) { for (int y = ya; y <= yb; ++y) for (int x = 1; x < w.w - 1; ++x) { const size_t i = w.At(x, y); if (w.depth[i] < 1e-5f) continue; const float a = .5f * (w.u[i] + w.u[i - 1]), b = .5f * (w.v[i] + w.v[i - w.w]); if (std::fabs(a) + std::fabs(b) < 1e-5f) continue; const float fx = std::min(std::max(x - a * seconds / w.cell, 0.f), w.w - 1.001f), fy = std::min(std::max(y - b * seconds / w.cell, 0.f), w.h - 1.001f); const int X = int(fx), Y = int(fy); const float p = fx - X, r = fy - Y; float sum = 0, all = 0; for (int k = 0; k < 4; ++k) { const size_t j = w.At(X + (k & 1), Y + (k >> 1)); if (w.depth[j] < 1e-5f) continue; const float m = (k & 1 ? p : 1 - p) * (k >> 1 ? r : 1 - r); sum += m * q[j]; all += m; } if (all > 1e-4f) next_[i] = sum / all; } }); q.swap(next_);
     }
     void Step(flow::Water& w, float seconds)
     {
         Drift(w, warm, seconds); if (f.sets > 100) Drift(w, skin, seconds); const float d = Density(), c = f.heat, ground = 2.2e6f * .06f; // the ground: its upper six centimetres
-        for (size_t i = 0; i < warm.size(); ++i)
+        rows_.assign(size_t(w.h) * 2, 0); w.Bands([&](int ya, int yb) { double gone = 0, set = 0; for (size_t i = w.At(0, ya == 1 ? 0 : ya), end_ = w.At(0, yb == w.h - 2 ? w.h : yb + 1); i < end_; ++i)
         {
             float& h = w.depth[i]; if (h < 1e-5f) { boil[i] = 0; skin[i] = 0; warm[i] = f.warm; if (!stays && under[i] != air) under[i] += (air - under[i]) * std::min(1.f, seconds * (12 + 4 * .9f * 5.67e-8f * std::pow((under[i] + air) / 2 + 273.15f, 3.f)) / ground); continue; }
             const float hold = d * c * h; float T = warm[i];
@@ -44,7 +44,7 @@ struct Layer {
             if (f.sets > 100) { const float speed = std::hypot(w.u[i], w.v[i]); if (T > f.sets && T - f.sets < 400) { skin[i] = std::min(h * .8f, std::sqrt(skin[i] * skin[i] + 2 * .35f * 9.6e-7f * seconds * 2.45f)); } if (speed > .4f) skin[i] *= std::exp(-seconds * (speed - .4f) * 2); }
             if (T < f.sets && f.sets > 40) { const float part = std::min(1.f, (f.sets - T) * c / f.setting + (h < .004f ? 1.f : 0.f)), q = h * part; w.ground[i] += q; rock[i] += q; h -= q; set += q * w.cell * w.cell; under[i] += (T - under[i]) * std::min(1.f, d * c * q / ground); T = std::min(f.sets, T + part * f.setting / c); if (h < 1e-4f) h = 0; }
             warm[i] = T; if (f.stiffens > 0) w.stiff[i] = std::pow(10.f, std::fmin(6.f, std::fmax(-2.5f, f.stiffens * (f.warm - T))));
-        }
+        } rows_[size_t(ya) * 2] = gone; rows_[size_t(ya) * 2 + 1] = set; }); for (size_t i = 0; i < rows_.size(); i += 2) gone += rows_[i], set += rows_[i + 1];
     }
 };
 } // namespace cwater::heat

@@ -1,10 +1,11 @@
-// What a fluid gives off into the air (docs/SCIENCE.md, "What each of them gives off"), and the piece of air it goes into: 12 by 12 by 8 metres round where one looks, in cells of 12.5 cm. Worked out on the graphics card, 30 steps a second
-// (drops.comp, PASS 24 to 27): warm air rises, damp air is lighter, walls and the wind turn it; where there is more water in it than it can hold, one sees steam, and no longer where it has thinned out.
+// What a fluid gives off into the air (docs/SCIENCE.md, "What each of them gives off"), and the air it goes into: five boxes, one in the other, in cells of 5 cm to 80 cm (6.4 to 102 metres across), worked out on the
+// graphics card, 30 steps a second, and only where something is going on (drops.comp, PASS 24 to 28 and 31 to 33). Warm air rises, damp air is lighter, what condenses gives its heat back, walls and ceilings (walls.hpp) turn it
+// aside; where there is more water in it than it can hold, one sees steam, and no longer where it has thinned out.
 #pragma once
 #include <cmath>
 #include "fluid.hpp"
 namespace cwater::gas {
-constexpr int kX = 96, kY = 96, kZ = 64; constexpr float kCell = .125f, kStep = 1 / 30.f;
+constexpr int kX = 128, kY = 128, kZ = 64, kLevels = 5, kBlocks = 2048; constexpr float kCells[kLevels] = { .05f, .1f, .2f, .4f, .8f }, kStep = 1 / 30.f;
 struct Fume {
     float from, full;      // C: when it begins to smoke, and when it does so as much as it can. 1e4: never
     float much;            // kg/(m2 s) of smoke then

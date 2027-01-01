@@ -16,7 +16,7 @@ layout(std430, binding = 2) buffer Cell_ { uint cell[]; };
 layout(std430, binding = 3) buffer Sum_ { uint sum[]; };
 layout(std430, binding = 4) buffer Near_ { vec2 near_[]; };
 layout(std430, binding = 5) buffer Gain_ { uint gain[]; };
-layout(std430, binding = 6) buffer Args_ { uvec4 args; uint count; uint top; uint lensCount; uint born; uint deadPool; uint deadOld; uint split; uint joined; uint taken; uint pad0; uint pad1; uint pad2; uvec4 strips; uint many; };
+layout(std430, binding = 6) buffer Args_ { uvec4 args; uint count; uint top; uint lensCount; uint born; uint deadPool; uint deadOld; uint split; uint joined; uint taken; uint pad0; uint pad1; uint pad2; uvec4 strips; uint many; uint hangs; int seenAt[4]; };
 layout(std430, binding = 7) readonly buffer Frame_ {
     vec4 eye, right, up, ahead;        // eye.w tan of half the width, right.w tan of half the height, up.w how long the picture is exposed, ahead.w time since the last step
     vec4 eyeSpeed;                     // w: most drops
@@ -26,7 +26,7 @@ layout(std430, binding = 7) readonly buffer Frame_ {
     vec4 tide;                         // lowest and highest the pool stands, seconds, size of a metre on the glass in pictures
     uvec4 more;                        // size of the distance picture, drops on the glass, 1: there is a picture of the gun
     uvec4 gunSize; vec4 soak; vec4 glow; uvec4 extra; vec4 landAt; vec4 pull[16]; vec4 how2[16]; vec4 mats[16]; vec4 wave[112]; vec4 matter; vec4 airy; // water: surface tension, viscosity, density, how cloudy it is (1/m); air: density, viscosity, steam
-    vec4 farAt; vec4 limb[16]; vec4 goes[16]; vec4 look[80]; uvec4 which; Emit emit[64]; ivec4 rip[3]; vec4 ripB[3]; float ripW[152]; ivec4 gasAt, gasWas; vec4 gasA, fumeA, fumeB; }; // limb: the player's own joints and how thick they are; goes: how fast they move, [0].w 1: there is a body
+    vec4 farAt; vec4 limb[16]; vec4 goes[16]; vec4 look[80]; uvec4 which; Emit emit[64]; ivec4 rip[3]; vec4 ripB[3]; float ripW[152]; ivec4 gasAt[5], gasWas[5]; vec4 gasA, fumeA, fumeB, mark; }; // limb: the player's own joints and how thick they are; goes: how fast they move, [0].w 1: there is a body
 layout(std430, binding = 8) readonly buffer Pool_ { vec4 pool[]; };   // height of the surface, depth, how it runs (two halves), foam / air in it / wet ground
 layout(std430, binding = 9) buffer Into_ { int into[]; };            // what fell into it, four for each square: cm3, and that times its speed east, north and down in cm/s
 struct Lens { vec4 at; }; layout(std430, binding = 10) buffer Lens_ { Lens lens[]; };
@@ -55,16 +55,22 @@ layout(std430, binding = 36) buffer Ride_ { vec2 ride[]; };               // the
 layout(std430, binding = 37) buffer Poke_ { int poke[]; };                 // what has made holes in the surface since the last step, 1e-9 m3
 layout(std430, binding = 38) buffer Tilt_ { vec4 tilt[]; };                // how they lean, how high they are, how they are curved
 layout(std430, binding = 39) buffer Air_ { vec4 air[]; };                 // the air (gas.hpp): how it moves, and how much warmer it is than all round; twice
-layout(std430, binding = 40) buffer Load_ { vec4 load[]; };               // what is in it: water vapour (kg for each kg of air, beyond what is there anyway), smoke (kg/m3), -, 1: no air there but ground
+layout(std430, binding = 40) buffer Load_ { vec2 load[]; };               // what is in it: water vapour (kg for each kg of air, beyond what is there anyway), smoke (kg/m3)
 layout(std430, binding = 41) buffer Press_ { vec2 press[]; };             // its pressure, and what flows in and out of each cell
-layout(std430, binding = 42) buffer Fog_ { vec4 fog[]; };                 // how it looks: how much light a metre of it stops as steam and as smoke, and how much of the sun gets there
-layout(std430, binding = 43) buffer Full_ { uint full[]; };                // of each block of 8 cells across: is there anything to see in it or right beside it
+layout(std430, binding = 42) buffer Fog_ { uvec2 fog[]; };                 // how it looks: how much light a metre of it stops as steam and as smoke, and how much of the sun gets there
+layout(std430, binding = 43) buffer Full_ { uint full[]; };                // for each block of 8 cells across: 1 it is being worked out, 2 it was in the last step, 8 what is seen there has to go; then: is something going on in it; then: is there anything to see in it or right beside it
+layout(std430, binding = 45) readonly buffer Wall_ { uint wall[]; };        // a bit for each cell: nothing but wall (walls.hpp)
+layout(std430, binding = 46) buffer Live_ { uvec4 liveArgs[8]; uint live[]; }; // the blocks that are worked out
 layout(std430, binding = 44) buffer Veil_ { vec4 veil[]; };               // steam and smoke before the picture, half as fine: its light, and how much of what is behind still comes through
-#define GX 96
-#define GY 96
+#define GX 128
+#define GY 128
 #define GZ 64
-#define GC .125
-int Gas(ivec3 c) { c = ((c % ivec3(GX, GY, GZ)) + ivec3(GX, GY, GZ)) % ivec3(GX, GY, GZ); return (c.z * GY + c.y) * GX + c.x; }
+#define GL 5 // five boxes, one in the other
+#define GN (GX * GY * GZ)
+#define GBN 2048 // blocks of 8 cells across in each
+const float GH[5] = float[5](.05, .1, .2, .4, .8); // how large a cell is
+int Gas(ivec3 c) { return ((c.z & (GZ - 1)) * GY + (c.y & (GY - 1))) * GX + (c.x & (GX - 1)); } // (a place keeps its number when the box goes along)
+int Blk(ivec3 c) { return ((c.z >> 3 & 7) << 8) | ((c.y >> 3 & 15) << 4) | (c.x >> 3 & 15); }
 bool InGas(ivec3 c, ivec3 o) { return all(greaterThanEqual(c, o)) && all(lessThan(c, o + ivec3(GX, GY, GZ))); }
 float Holds(float C) { float p = min(9e4, 611.2 * exp(17.62 * C / (243.12 + C))); return .622 * p / (101325 - .378 * p); } // how much water a kilogram of air can hold
 #define RN 512
@@ -417,7 +423,12 @@ void Under(ivec2 q, uint w, vec3 ray, float far, vec3 c, vec2 h0, vec2 r0, vec3 
     float line = abs(h0.x - p0.z); seen *= 1 - .55 * smoothstep(.0035, 0., line); Done(w, vec4(seen, .02)); sight[w] = end;
 }
 vec2 On(vec3 x) { float z = dot(x, ahead.xyz); return (vec2(dot(x, right.xyz) / eye.w, -dot(x, up.xyz) / right.w) / max(z, 1e-3) * .5 + .5) * vec2(size.xy); }
-void Seen_(uint w, ivec2 q, vec4 c) { Done(w, c); }
+void Seen_(uint w, ivec2 q, vec4 c)
+{
+    ivec2 mid = ivec2(size.xy) / 2; if (q == mid) { float far = Deep(q); pad0 = floatBitsToUint(c.w); pad1 = floatBitsToUint(far); pad2 = packSnorm4x8(vec4(far > 0 ? Face(q, far) : vec3(0, 0, 1), 0)); } // what is looked at, for whoever aims: how far the water is or what is there, how far what is behind the water, and which way that looks
+    if (mark.w > 0 && c.w > 0) { vec3 P = eye.xyz + Ray(vec2(q) + .5) * c.w, o = P - mark.xyz; float l = length(o.xy), px = c.w / (float(size.x) * .5 / eye.w); if (abs(o.z) < .6 + mark.w * .5) { float a = (1 - smoothstep(.7, 1.6, abs(l - mark.w) / max(px, .006))) * .85 + (1 - smoothstep(.7, 1.6, l / max(px * 2, .012))) * .9; c.rgb = mix(c.rgb, vec3(.35, .95, 1), clamp(a, 0, 1)); } float d = length(vec2(q - mid)); if (d < 3.5) c.rgb = mix(c.rgb, d < 2 ? vec3(1) : vec3(0), .85); } // where it is going to be, and the middle of the picture
+    Done(w, c);
+}
 void main()
 {
     ivec2 q = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqual(q, ivec2(size.xy)))) return; uint w = uint(q.y) * size.x + uint(q.x); sight[w] = 0; vec3 c = Pic(q); float far = Deep(q); if (more.w == 1 && (gun[uint(q.y * int(gunSize.y) / int(size.y)) * gunSize.x + uint(q.x * int(gunSize.x) / int(size.x))] & 255u) > 127u) { Seen_(w, q, vec4(c, .02)); return; } vec3 ray = Ray(vec2(q) + .5); float end = far > 0 ? far : 300; vec2 hd, run; float foam;
@@ -557,58 +568,122 @@ void main()
 layout(local_size_x = 8, local_size_y = 8) in;
 void main() { int l = int(k.x), s = (int(k.y) * 3 + l) * RN * RN; ivec2 c = rip[l].xy + ivec2(gl_GlobalInvocationID.xy); float dx = ripB[l].x, m = ride[s + Wrap(c)].x, e = ride[s + Wrap(c + ivec2(1, 0))].x, w = ride[s + Wrap(c - ivec2(1, 0))].x, n = ride[s + Wrap(c + ivec2(0, 1))].x, u = ride[s + Wrap(c - ivec2(0, 1))].x; tilt[l * RN * RN + Wrap(c)] = vec4((e - w) / (2 * dx), (n - u) / (2 * dx), m, (e + w + n + u - 4 * m) / (dx * dx)); }
 
-#elif PASS >= 24 && PASS <= 28 // the air
-#if PASS == 26
-layout(local_size_x = 8, local_size_y = 8, local_size_z = 2) in;
-#else
-layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
-#endif
-#define GN (GX * GY * GZ)
-ivec3 Spot_() { return gasAt.xyz + ivec3(gl_GlobalInvocationID); }
-#if PASS == 24 // carried along by itself, and what comes off the fluid and the hot ground goes in
-float LandG(vec2 p) { ivec2 q = ivec2(floor((p - landAt.xy) / landAt.z)); int n = int(landAt.w); return n == 0 || any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, ivec2(n))) ? -1e9 : land[q.y * n + q.x]; }
-vec3 Puff(vec3 x) { float t = tide.z; return vec3(sin(x.y * 2.9 + t * 1.3) + sin(x.z * 4.3 - t * 2.1), sin(x.z * 3.1 - t * 1.7) + sin(x.x * 4.7 + t * 1.1), sin(x.x * 3.3 + t * 1.5) + sin(x.y * 4.1 - t * 1.9)) + .6 * vec3(sin(x.y * 8.3 - t * 3.1), sin(x.z * 9.1 - t * 4.3), sin(x.x * 8.7 + t * 3.7)); } // (free of divergence: each part depends on the other two alone)
+#elif (PASS >= 24 && PASS <= 28) || (PASS >= 31 && PASS <= 33) // the air: see gas.hpp
+#define LEV int(k.x & 15u)
+#define FROM int(k.y & 1u)
+#define FIRST ((k.y & 2u) != 0)
+#define DT_ (1. / 30)
+ivec3 Was(int l) { return FIRST ? gasWas[l].xyz : gasAt[l].xyz; }
+ivec3 Place(int l, uint n) { ivec3 b_ = (gasAt[l].xyz >> 3) + ivec3(n & 15u, n >> 4 & 15u, n >> 8 & 7u); return b_ * 8; } // the first cell of a block on the list
+bool WallAt(int l, ivec3 c) { int i = Gas(c); return InGas(c, gasAt[l].xyz) && (wall[l * (GN / 32) + (i >> 5)] >> (i & 31) & 1u) != 0; }
+vec4 PoolAt(vec2 p, out uint h) { ivec2 q = ivec2(floor((p - field.xy) / field.z)); h = 0; if (any(lessThan(q, ivec2(0))) || q.x >= int(field.w) || q.y >= int(fieldB.x)) return vec4(-1e9, 0, 0, 0); int i = q.y * int(field.w) + q.x; if (gunSize.z != 0) h = heat[i]; return pool[i]; }
+bool Solid(int l, ivec3 c) { if (WallAt(l, c)) return true; vec3 X = (vec3(c) + .5) * GH[l]; uint h; vec4 w = PoolAt(X.xy, h); return w.y > .0008 && X.z < w.x && X.z > w.x - w.y - 1; } // wall, or under the water
+// Warm and damp as it is: how warm it really is once what it cannot hold has become drops (that gives back 2,500 K for each kg in a kg), and how much of it is drops
+vec2 Moist(float C, float q) { float all = q + gasA.y, over = all - Holds(gasA.x + C); if (over <= 0) return vec2(C, 0); float a = C, b_ = C + 2500 * over; b_ = min(b_, max(C, 99 - gasA.x)); float T = a + (b_ - a) * .3; for (int i = 0; i < 4; ++i) { float h_0 = Holds(gasA.x + T), f = T - C - 2500 * max(0, all - h_0), K = 243.12 + gasA.x + T; if (f > 0) b_ = T; else a = T; float n = T - f / (1 + 2500 * h_0 * 4283.8 / (K * K)); T = n > a && n < b_ ? n : (a + b_) * .5; } return vec2(T, max(0, all - Holds(gasA.x + T))); }
+// What comes off the ground or the fluid there: how warm it is (C), how much of it is boiling, how deep the fluid is, how high it stands
+struct Off { float C, boils, deep, z, smoke, damp; };
+Off Comes(int l, vec2 p) { Off o = Off(0, 0, 0, 0, 0, 0); float n = 0; int r = l > 2 ? 1 : 0; for (int y = -r; y <= r; ++y) for (int x = -r; x <= r; ++x) { uint h; vec4 w = PoolAt(p + vec2(x, y) * .25, h); if (w.x < -1e8) continue; float C = gunSize.z != 0 ? float(h & 65535u) / 20 : gasA.x, b_ = w.y > .0008 ? float(h >> 24) / 255 : 0, u = clamp((C - fumeA.x) / (fumeA.y - fumeA.x + .001), 0, 1); ++n; o.C += C; o.boils += b_; o.deep += w.y; o.z += w.y > .0008 ? w.x : w.x - w.y; if (w.y > .0004) { o.smoke += fumeA.z * max(u * u, b_ * 1.5); float hot = min(C, 100), Pv = 611.2 * exp(17.62 * hot / (243.12 + hot)), dry = gasA.y * 101325 / .622; o.damp += fumeB.w * (max(0, .0164 * (10 + 2 * pow(max(C - gasA.x, 0), .3333)) * (Pv - dry)) / 2.26e6 + b_ * .12); } } if (n == 0) { o.C = gasA.x; o.z = -1e9; return o; } o.C /= n; o.boils /= n; o.deep /= n; o.z /= n; o.smoke /= n; o.damp /= n; return o; } // (smoke, damp: kg/(m2 s); water that boils hard sends up a tenth of a kilogram a second from a square metre)
+#if PASS == 31 // where is something going on? One group for each block
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in; shared uint g_any;
 void main()
 {
-    int from_ = int(k.y & 1u) * GN, to = (1 - int(k.y & 1u)) * GN; ivec3 c = Spot_(), was = (k.y & 2u) != 0 ? gasWas.xyz : gasAt.xyz; vec3 X = (vec3(c) + .5) * GC; int at = to + Gas(c); float DT_ = 1. / 30;
-    ivec2 q = ivec2(floor((X.xy - field.xy) / field.z)); bool on_ = all(greaterThanEqual(q, ivec2(0))) && q.x < int(field.w) && q.y < int(fieldB.x); vec4 w = on_ ? pool[q.y * int(field.w) + q.x] : vec4(-1e9, 0, 0, 0); float ground = max(LandG(X.xy), w.y > .0008 ? w.x : -1e9); if (X.z < ground) { air[at] = vec4(0); load[at] = vec4(0, 0, 0, 1); return; }
-    vec4 A = vec4(goes[15].xyz, 0), L = vec4(0); if (InGas(c, was)) { vec3 v = air[from_ + Gas(c)].xyz, g = vec3(c) - clamp(v * DT_ / GC, vec3(-6), vec3(6)); ivec3 b_ = ivec3(floor(g)); vec3 t = g - vec3(b_); A = vec4(0); float all = 0; for (int i = 0; i < 8; ++i) { ivec3 o = ivec3(i & 1, i >> 1 & 1, i >> 2), n = b_ + o; float m = (o.x == 1 ? t.x : 1 - t.x) * (o.y == 1 ? t.y : 1 - t.y) * (o.z == 1 ? t.z : 1 - t.z); if (!InGas(n, was)) { A += m * vec4(goes[15].xyz, 0); all += m; continue; } vec4 l = load[from_ + Gas(n)]; if (l.w > 0) continue; A += m * air[from_ + Gas(n)]; L += m * l; all += m; } if (all > .01) { A /= all; L /= all; } }
-    if (X.z - ground < GC * 1.01 && on_) { // next to the ground or the fluid: what comes up from there
-        float C = gasA.x, boils = 0; if (gunSize.z != 0) { uint h = heat[q.y * int(field.w) + q.x]; C = float(h & 65535u) / 20; boils = float(h >> 24) / 255; } float over = max(C - gasA.x, 0), h_ = 10 + 2 * pow(over, .3333); A.w += min(over, over * h_ / (1200 * GC) * DT_);
-        if (w.y > .0008) { float Pv = 611.2 * exp(17.62 * min(C, 100) / (243.12 + min(C, 100))), dry = gasA.y * 101325 / .622; L.x += fumeB.w * max(0, .0164 * h_ * (Pv - dry)) / 2.26e6 / (1.2 * GC) * DT_ * (.25 + .75 * smoothstep(.35, .8, .5 + .25 * sin(X.x * 1.9 + tide.z * .37) + .25 * sin(X.y * 2.3 - tide.z * .29 + X.x))); /* (it comes off in patches: where air sinks it is dry) */ if (boils > .05) { A.w = max(A.w, boils * 72); A.z = max(A.z, boils * 1.2); L.x = max(L.x, fumeB.w * Holds(gasA.x + A.w) * 1.06); /* what comes off boiling water is as damp as air can be: whatever it mixes with, it is seen */ } float u = clamp((C - fumeA.x) / (fumeA.y - fumeA.x + .001), 0, 1); L.y += fumeA.z * max(u * u, boils * 1.5) / GC * DT_; /* (it smokes where it touches what is hot, long before all of it is) */ } }
-    float T = gasA.x + 273.15, drops_ = max(0, L.x + gasA.y - Holds(gasA.x + A.w)); A.z += DT_ * 9.81 * (A.w / (T + A.w) + .61 * min(L.x, .1) + min(drops_, .08) * 3 /* what has become drops has given its heat to the air: that lifts more than the drops weigh */ - L.y - min(L.y * 40, .02) * gasA.w); // warm and damp rises; drops, smoke and heavy gases weigh it down
-    float stir = clamp(A.w / 25 + L.x * 30 + L.y * 400, 0, 1); A.xyz += Puff(X * 1.3) * stir * DT_ * 1.5; A.w *= exp(-DT_ * (.25 + .004 * A.w)); L.x *= exp(-DT_ * .12); L.y *= exp(-DT_ * .05); // it mixes with what is all round, also finer than a cell
-    if (goes[0].w > 0) { vec3 o = X - limb[8].xyz; o.z = max(abs(o.z) - .6, 0); A.xyz = mix(A.xyz, goes[8].xyz, exp(-dot(o, o) * 14) * .7); } // whoever walks through it takes it along
-    ivec3 e = min(c - gasAt.xyz, gasAt.xyz + ivec3(GX, GY, GZ) - 1 - c); float rim = float(min(min(e.x, e.y), gasAt.z + GZ - 1 - c.z)); if (rim < 4) { float f = .25 * (4 - rim); A = mix(A, vec4(goes[15].xyz, 0), f); L.xy *= 1 - f * .5; } air[at] = A; load[at] = vec4(max(L.xy, vec2(0)), 0, 0);
+    int l = LEV; ivec3 first = (gasAt[l].xyz >> 3) * 8 + ivec3(gl_WorkGroupID) * 8, c = first + ivec3(gl_LocalInvocationID); int b_ = l * GBN + Blk(first); if (gl_LocalInvocationIndex == 0) g_any = 0; barrier(); uint any_ = 0; vec3 wind = goes[15].xyz; float h = GH[l];
+    if ((full[b_] & 1u) != 0 && InGas(first, Was(l))) for (int j = 0; j < 2; ++j) { int i = (FROM * GL + l) * GN + Gas(c + ivec3(0, 0, j * 4)); vec4 A = air[i]; vec2 L = load[i]; if (A.w > 1e8) continue; if (A.w > .15 || A.w < -.15 || L.x > 3e-5 || L.y > 4e-7 || distance(A.xyz, wind) > .25 + length(wind) * .3) any_ = 1; }
+    if (gl_LocalInvocationID.z == 0) { Off o = Comes(l, (vec2(c.xy) + .5) * h); float z0 = float(first.z) * h; if (o.z > z0 - h * 2 && o.z < z0 + h * 9 && (o.C > gasA.x + 4 || o.boils > .05 || o.smoke > 0)) any_ = 1; }
+    if (l > 0 && gl_LocalInvocationIndex < 8) { ivec3 f = first * 2 + (ivec3(gl_LocalInvocationIndex & 1u, gl_LocalInvocationIndex >> 1 & 1u, gl_LocalInvocationIndex >> 2) * 8); if (InGas(f, Was(l - 1)) && (full[(l - 1) * GBN + Blk(f)] & 1u) != 0) any_ = 1; } // what the finer one holds
+    if (any_ != 0) atomicOr(g_any, 1u); barrier(); if (gl_LocalInvocationIndex == 0) full[GL * GBN + b_] = g_any;
+}
+#elif PASS == 32 // these and the ones beside them go on the list
+layout(local_size_x = 64) in;
+void main()
+{
+    int l = LEV; uint n = gl_GlobalInvocationID.x; ivec3 first = Place(l, n); int b_ = l * GBN + Blk(first); uint was = full[b_], on = 0; for (int i = 0; i < 27; ++i) { ivec3 c = first + (ivec3(i % 3, i / 3 % 3, i / 9) - 1) * 8; if (InGas(c, gasAt[l].xyz)) on |= full[GL * GBN + l * GBN + Blk(c)]; }
+    bool stayed = InGas(first, Was(l)); full[b_] = on | (stayed ? (was & 1u) << 1 : 0u) | (was & 8u) | ((was & 1u) != 0 || !stayed ? 8u : 0u); if (on != 0) { uint at = atomicAdd(liveArgs[l].x, 1); live[l * GBN + at] = n; atomicAdd(hangs, 1); }
+}
+#elif PASS == 24 // carried along by itself, and what comes off the fluid and the hot ground goes in
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+int l_; float h_; ivec3 was_;
+vec4 Calm() { return vec4(goes[15].xyz, 0); }
+vec4 A2(ivec3 c, int l) { int i = Gas(c); return InGas(c, gasAt[l].xyz) && (full[l * GBN + Blk(c)] & 1u) != 0 ? air[((1 - FROM) * GL + l) * GN + i] : Calm(); }
+vec2 L2(ivec3 c, int l) { int i = Gas(c); return InGas(c, gasAt[l].xyz) && (full[l * GBN + Blk(c)] & 1u) != 0 ? load[((1 - FROM) * GL + l) * GN + i] : vec2(0); }
+// From the coarser box, which has gone ahead (g in our own cells, as all four parts of a cell count them: each part of the speed on its own side of the cell)
+void Wider(vec3 g, out vec4 A, out vec2 L) { A = Calm(); L = vec2(0); if (l_ == GL - 1) return; vec4 a_ = vec4(0); vec2 m2 = vec2(0); float all = 0, air_ = 0; vec3 G = g * .5; ivec3 b_ = ivec3(floor(G)); vec3 t = G - vec3(b_), T = (g + .5) * .5 - .5; ivec3 B_ = ivec3(floor(T)); vec3 u = T - vec3(B_); // (faces: twice as far apart; middles: half a cell aside)
+    for (int i = 0; i < 8; ++i) { ivec3 o = ivec3(i & 1, i >> 1 & 1, i >> 2); vec3 f = mix(1 - t, t, vec3(o)), m = mix(1 - u, u, vec3(o)); a_.x += f.x * m.y * m.z * A2(ivec3(b_.x, B_.yz) + o, l_ + 1).x; a_.y += m.x * f.y * m.z * A2(ivec3(B_.x, b_.y, B_.z) + o, l_ + 1).y; a_.z += m.x * m.y * f.z * A2(ivec3(B_.xy, b_.z) + o, l_ + 1).z; float w = A2(B_ + o, l_ + 1).w; if (w < 1e8) { float n = m.x * m.y * m.z; a_.w += n * w; m2 += n * L2(B_ + o, l_ + 1); air_ += n; } } A.xyz = a_.xyz; A.w = air_ > .01 ? a_.w / air_ : 0; L = air_ > .01 ? m2 / air_ : vec2(0); }
+vec4 Catmull(float t) { float t2 = t * t, t3 = t2 * t; return .5 * vec4(-t3 + 2 * t2 - t, 3 * t3 - 5 * t2 + 2, -3 * t3 + 4 * t2 + t, t3 - t2); }
+uint near8[8]; ivec3 near0; // the blocks round a place: which of them there were
+void Round_(ivec3 lo) { near0 = lo >> 3; for (int i = 0; i < 8; ++i) { ivec3 c = (near0 + ivec3(i & 1, i >> 1 & 1, i >> 2)) * 8; near8[i] = InGas(c, was_) ? full[l_ * GBN + Blk(c)] & 2u : 0u; if (near8[i] == 0 && l_ < GL - 1) { ivec3 w = c >> 1; near8[i] = InGas(w, gasAt[l_ + 1].xyz) && (full[(l_ + 1) * GBN + Blk(w)] & 1u) != 0 ? 4u : 0u; } } } // 2: as we had it; 4: only the coarser box knows; 0: calm air
+void At_(ivec3 c, out vec4 A, out vec2 L) { ivec3 o = (c >> 3) - near0; uint have = near8[o.x + o.y * 2 + o.z * 4]; if (have == 2u) { int i = (FROM * GL + l_) * GN + Gas(c); A = air[i]; L = load[i]; } else if (have == 4u) Wider(vec3(c), A, L); else { A = Calm(); L = vec2(0); } }
+vec3 Speed(vec3 g) { ivec3 b_ = ivec3(floor(g)); vec3 t = g - vec3(b_), s = vec3(0); Round_(b_); vec4 A; vec2 L; for (int i = 0; i < 8; ++i) { ivec3 o = ivec3(i & 1, i >> 1 & 1, i >> 2); vec3 m = mix(1 - t, t, vec3(o)); At_(b_ + o, A, L); s += m.x * m.y * m.z * A.xyz; } return s; }
+// Everything at a place (in cells), as a smooth curve through four cells each way, and never beyond what the eight next to it say. Warmth, water and smoke only from where there is air
+void All_(vec3 g, out vec4 A, out vec2 L) { ivec3 b_ = ivec3(floor(g)); vec3 t = g - vec3(b_); Round_(b_ - 1); uint seen_ = 0; for (int i = 0; i < 8; ++i) { ivec3 o = ivec3(i & 1, i >> 1 & 1, i >> 2); if (all(lessThanEqual((near0 + o) * 8, b_ + 2))) seen_ |= near8[i]; } if (seen_ == 0) { A = Calm(); L = vec2(0); return; }
+    if ((seen_ & 4u) != 0) { A = vec4(0); L = vec2(0); float all = 0; vec4 e; vec2 f; for (int i = 0; i < 8; ++i) { ivec3 o = ivec3(i & 1, i >> 1 & 1, i >> 2); vec3 m = mix(1 - t, t, vec3(o)); float w = m.x * m.y * m.z; At_(b_ + o, e, f); A.xyz += w * e.xyz; if (e.w > 1e8) continue; A.w += w * e.w; L += w * f; all += w; } if (all > .01) A.w /= all, L /= all; return; } vec4 wx = Catmull(t.x), wy = Catmull(t.y), wz = Catmull(t.z), a_ = vec4(0), lo = vec4(1e9), hi = vec4(-1e9), e; vec2 m_ = vec2(0), lo2 = vec2(1e9), hi2 = vec2(-1e9), f; vec3 tri = vec3(0); float all = 0; bool walls = false; for (int z = 0; z < 4; ++z) for (int y = 0; y < 4; ++y) for (int x = 0; x < 4; ++x) { At_(b_ + ivec3(x, y, z) - 1, e, f); float w = wx[x] * wy[y] * wz[z]; bool in_ = x > 0 && x < 3 && y > 0 && y < 3 && z > 0 && z < 3; a_.xyz += w * e.xyz; if (in_) lo.xyz = min(lo.xyz, e.xyz), hi.xyz = max(hi.xyz, e.xyz); if (e.w > 1e8) { walls = true; continue; } a_.w += w * e.w; m_ += w * f; if (in_) { float n = (x == 2 ? t.x : 1 - t.x) * (y == 2 ? t.y : 1 - t.y) * (z == 2 ? t.z : 1 - t.z); lo.w = min(lo.w, e.w); hi.w = max(hi.w, e.w); lo2 = min(lo2, f); hi2 = max(hi2, f); tri += n * vec3(e.w, f); all += n; } }
+    A.xyz = clamp(a_.xyz, lo.xyz, hi.xyz); if (walls) { A.w = all > .01 ? tri.x / all : 0; L = all > .01 ? tri.yz / all : vec2(0); } else { A.w = clamp(a_.w, lo.w, hi.w); L = clamp(m_, lo2, hi2); } }
+float Lifts(vec3 v) { vec2 m = Moist(v.x, v.y); return 9.81 * (m.x / (gasA.x + 273.15) + .61 * (v.y - m.y) - m.y - v.z / 1.2 - min(v.z * 40, .02) * gasA.w); } // warm and damp rises; drops, smoke and heavy gases weigh it down
+void main()
+{
+    l_ = LEV; h_ = GH[l_]; was_ = Was(l_); ivec3 c = Place(l_, live[l_ * GBN + gl_WorkGroupID.x]) + ivec3(gl_LocalInvocationID); int to = ((1 - FROM) * GL + l_) * GN + Gas(c); if (Solid(l_, c)) { air[to] = vec4(0, 0, 0, 1e9); load[to] = vec2(0); return; }
+    vec3 X = (vec3(c) + .5) * h_, k_ = vec3(DT_ / h_); vec3 v0; { vec4 a_, x_, y_, z_; vec2 no; Round_(c); At_(c, a_, no); At_(c + ivec3(1, 0, 0), x_, no); At_(c + ivec3(0, 1, 0), y_, no); At_(c + ivec3(0, 0, 1), z_, no); v0 = .5 * (a_.xyz + vec3(x_.x, y_.y, z_.z)); }
+    vec3 d = -Speed(vec3(c) - v0 * k_ * .5) * k_; float n_ = ceil(max(max(abs(d.x), abs(d.y)), abs(d.z)) + .001); if (n_ > 8) { d *= 8 / n_; n_ = 8; } float free_ = 0; for (float i = 1; i <= n_; ++i) { if (WallAt(l_, ivec3(floor(vec3(c) + .5 + d * (i / n_))))) break; free_ = i; } d *= free_ / n_; // where what is here now has come from, and not through walls
+    vec4 S4; vec2 S2; All_(vec3(c) + d, S4, S2); vec3 V = S4.xyz, S = vec3(S4.w, S2); { vec4 a_, b_; vec2 x_, y_; Round_(c - ivec3(0, 0, 1)); At_(c, a_, x_); At_(c - ivec3(0, 0, 1), b_, y_); V.z += DT_ * .5 * (Lifts(a_.w < 1e8 ? vec3(a_.w, x_) : vec3(0)) + Lifts(b_.w < 1e8 ? vec3(b_.w, y_) : vec3(0))); } for (int a = 0; a < 3; ++a) if (Solid(l_, c - ivec3(a == 0, a == 1, a == 2))) V[a] = 0;
+    int walls = 0; for (int a = 0; a < 6; ++a) { ivec3 e = ivec3(a >> 1 == 0, a >> 1 == 1, a >> 1 == 2) * ((a & 1) == 0 ? 1 : -1); if (WallAt(l_, c + e)) ++walls; } S.x *= exp(-DT_ * (.02 + 6. / (1200 * h_) * walls)); // it gives its warmth to walls
+    uint hp; vec4 w0 = PoolAt(X.xy, hp); Off o; if (abs(X.z - (w0.y > .0008 ? w0.x : w0.x - w0.y)) > h_ * 3 + .3) o.z = 1e9; else o = Comes(l_, X.xy); if (X.z > o.z - h_ * .5 && X.z - o.z < h_ * 1.01 + (l_ == 0 ? .02 : 0)) { float over = max(o.C - gasA.x, 0), hc = 10 + 2 * pow(over, .3333), uneven = .5 + Rnd2(uint(int(X.x * 9)) * 7129u ^ uint(int(X.y * 9)) * 9241u ^ uint(tide.z * 12) * 3571u); /* (it never comes off evenly: bubbles, and eddies smaller than a cell) */ S.x += min(max(0, over - S.x), over * hc / (1200 * h_) * DT_) * uneven; float m = o.damp / (1.2 * h_) * DT_ * uneven; S.y += m; if (o.boils > .05) S.x += (max(0, 98 - gasA.x) - S.x) * min(1, o.boils * .12 / (1.2 * h_) * DT_); S.z += o.smoke / h_ * DT_ * uneven; }
+    if (goes[0].w > 0 && distance(X, limb[8].xyz) < 1.6) for (int i = 0; i < 15; ++i) if (limb[i].w > 0) { vec3 d = X - limb[i].xyz; float r = limb[i].w + .05; V = mix(V, goes[i].xyz, .8 * exp(-dot(d, d) / (r * r))); } // whoever walks through it takes it along
+    air[to] = vec4(V, S.x); load[to] = max(S.yz, vec2(0));
 }
 #elif PASS == 25 // what flows into each cell and out of it
-void main() { int s = int(k.y) * GN; ivec3 c = Spot_(); int i = Gas(c); if (load[s + i].w > 0) { press[i] = vec2(0, 1e9); return; } float d = 0; for (int a = 0; a < 3; ++a) { ivec3 o = ivec3(a == 0, a == 1, a == 2); float me_ = air[s + i][a], p = InGas(c + o, gasAt.xyz) ? load[s + Gas(c + o)].w > 0 ? -me_ : air[s + Gas(c + o)][a] : me_, n = InGas(c - o, gasAt.xyz) ? load[s + Gas(c - o)].w > 0 ? -me_ : air[s + Gas(c - o)][a] : me_; d += (p - n) * .5; } bool keep = InGas(c, gasWas.xyz); press[i] = vec2(keep ? press[i].x * .9 : 0, d); }
-#elif PASS == 26 // the pressure that makes up for it: every other cell in turn
-void main() { ivec3 g = ivec3(gl_GlobalInvocationID); ivec3 l = ivec3(g.x, g.y, g.z * 2); l.z += (l.x + l.y + int(k.x)) & 1; if (l.z >= GZ) return; ivec3 c = gasAt.xyz + l; int i = Gas(c); vec2 m = press[i]; if (m.y > 1e8) return; float s = 0; for (int a = 0; a < 6; ++a) { ivec3 o = ivec3(a >> 1 == 0, a >> 1 == 1, a >> 1 == 2) * ((a & 1) == 0 ? 1 : -1); if (!InGas(c + o, gasAt.xyz)) continue; vec2 n = press[Gas(c + o)]; s += n.y > 1e8 ? m.x : n.x; } press[i].x = mix(m.x, (s - m.y) / 6, 1.72); }
-#elif PASS == 27 // and the air moves as it says
-void main() { int s = int(k.y) * GN; ivec3 c = Spot_(); int i = Gas(c); if (press[i].y > 1e8) return; vec3 v = air[s + i].xyz; float m = press[i].x; for (int a = 0; a < 3; ++a) { ivec3 o = ivec3(a == 0, a == 1, a == 2); vec2 p = InGas(c + o, gasAt.xyz) ? press[Gas(c + o)] : vec2(0), n = InGas(c - o, gasAt.xyz) ? press[Gas(c - o)] : vec2(0); bool wp = p.y > 1e8, wn = n.y > 1e8; v[a] -= ((wp ? m : p.x) - (wn ? m : n.x)) * .5; if (wp) v[a] = min(v[a], 0); if (wn) v[a] = max(v[a], 0); } air[s + i].xyz = clamp(v, vec3(-12), vec3(12)); }
-#elif PASS == 28 // how each cell of it looks: once, for every ray that will go through it
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 void main()
 {
-    int s = int(k.y) * GN; ivec3 l = ivec3(gl_GlobalInvocationID), c = gasAt.xyz + l; int i = Gas(c); vec4 L = load[s + i]; if (L.w > 0) { fog[i] = vec4(0); return; } float wet = max(0, L.x + gasA.y - Holds(gasA.x + air[s + i].w)); vec2 d = vec2(wet * 1.2 * 80, L.y * fumeA.w); // (drops of four hundredths of a millimetre: 80 m2 for each kilogram)
-    float sum_ = 0; if (d.x + d.y > .01) { vec3 up_ = normalize(vec3(sun.xy, max(sun.z, .2))); for (int n = 1; n <= 6; ++n) { ivec3 o = c + ivec3(round(up_ * (float(n) * 1.6))); if (!InGas(o, gasAt.xyz)) break; vec4 q = load[s + Gas(o)]; sum_ += (max(0, q.x + gasA.y - Holds(gasA.x + air[s + Gas(o)].w)) * 96 + q.y * fumeA.w) * GC * 1.6; } for (int b_ = 0; b_ < 8; ++b_) { ivec3 e = clamp((l + ivec3((b_ & 1) * 2 - 1, (b_ >> 1 & 1) * 2 - 1, (b_ >> 2) * 2 - 1)) / 8, ivec3(0), ivec3(GX / 8, GY / 8, GZ / 8) - 1); atomicOr(full[(e.z * (GY / 8) + e.y) * (GX / 8) + e.x], 1u); } }
-    fog[i] = vec4(d, exp(-sum_ * 1.1), 0);
+    int l = LEV, s = ((1 - FROM) * GL + l) * GN; ivec3 first = Place(l, live[l * GBN + gl_WorkGroupID.x]), c = first + ivec3(gl_LocalInvocationID); int i = Gas(c), p = l * GN + i; vec4 A = air[s + i]; if (A.w > 1e8) { press[p] = vec2(0, 1e9); return; } float d = 0; for (int a = 0; a < 3; ++a) { ivec3 e = ivec3(a == 0, a == 1, a == 2), n = c + e; float v = InGas(n, gasAt[l].xyz) && (full[l * GBN + Blk(n)] & 1u) != 0 ? air[s + Gas(n)][a] : WallAt(l, n) ? 0 : goes[15][a]; d += v - A[a]; }
+    vec3 X = (vec3(c) + .5) * GH[l]; uint hp; vec4 w0 = PoolAt(X.xy, hp); Off o; if (abs(X.z - w0.x) > GH[l] * 3 + .3) o.boils = 0; else o = Comes(l, X.xy); if (o.boils > .05 && X.z > o.z - GH[l] * .5 && X.z - o.z < GH[l] * 1.01) d -= o.boils * .12 * fumeB.w / .6; /* steam takes up seventeen hundred times the room of the water it was */ press[p] = vec2((full[l * GBN + Blk(first)] & 2u) != 0 ? press[p].x : 0, d);
+}
+#elif PASS == 26 // the pressure that makes up for it: every other cell in turn
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
+void main()
+{
+    int l = LEV; ivec3 g = ivec3(gl_LocalInvocationID), first = Place(l, live[l * GBN + gl_WorkGroupID.x]); g.z = g.z * 2 + ((g.x + g.y + int(k.x >> 4)) & 1); ivec3 c = first + g; int at = l * GN, i = at + Gas(c); vec2 m = press[i]; if (m.y > 1e8) return; float s = 0;
+    for (int a = 0; a < 6; ++a) { ivec3 n = c + ivec3(a >> 1 == 0, a >> 1 == 1, a >> 1 == 2) * ((a & 1) == 0 ? 1 : -1); bool same = (n >> 3) == (c >> 3); if (!same && (!InGas(n, gasAt[l].xyz) || (full[l * GBN + Blk(n)] & 1u) == 0)) { if (WallAt(l, n)) s += m.x; continue; } vec2 q = press[at + Gas(n)]; s += q.y > 1e8 ? m.x : q.x; } press[i].x = mix(m.x, (s - m.y) / 6, 1.8);
+}
+#elif PASS == 27 // and the air moves as it says
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+void main()
+{
+    int l = LEV, s = ((1 - FROM) * GL + l) * GN; ivec3 c = Place(l, live[l * GBN + gl_WorkGroupID.x]) + ivec3(gl_LocalInvocationID); int i = Gas(c); vec2 m = press[l * GN + i]; if (m.y > 1e8) return; vec3 v = air[s + i].xyz;
+    for (int a = 0; a < 3; ++a) { ivec3 n = c - ivec3(a == 0, a == 1, a == 2); if (!InGas(n, gasAt[l].xyz) || (full[l * GBN + Blk(n)] & 1u) == 0) { v[a] = WallAt(l, n) ? 0 : v[a] - m.x; continue; } vec2 q = press[l * GN + Gas(n)]; v[a] = q.y > 1e8 ? 0 : v[a] - (m.x - q.x); } air[s + i].xyz = clamp(v, vec3(-25), vec3(25));
+}
+#elif PASS == 33 // what the finer box has found out goes into the coarser one
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 4) in;
+void main()
+{
+    int l = LEV, g = (1 - FROM) * GL; ivec3 q = ivec3(gl_GlobalInvocationID); if (any(lessThan(q, ivec3(2))) || any(greaterThanEqual(q, ivec3(GX, GY, GZ) / 2 - 2))) return; ivec3 C = (gasAt[l].xyz >> 1) + q, f = C * 2; if (!InGas(C, gasAt[l + 1].xyz) || (full[(l + 1) * GBN + Blk(C)] & 1u) == 0) return; int to = (g + l + 1) * GN + Gas(C); if (air[to].w > 1e8) return;
+    vec4 S = vec4(0); vec3 V = vec3(0); for (int z = 0; z < 2; ++z) for (int y = 0; y < 2; ++y) for (int x = 0; x < 2; ++x) { ivec3 c = f + ivec3(x, y, z); bool on = (full[l * GBN + Blk(c)] & 1u) != 0; int i = (g + l) * GN + Gas(c); vec4 A = on ? air[i] : vec4(goes[15].xyz, 0); if (x == 0) V.x += A.x; if (y == 0) V.y += A.y; if (z == 0) V.z += A.z; if (A.w > 1e8) continue; S += vec4(A.w, on ? load[i] : vec2(0), 1); } if (S.w < 1) return; S.xyz /= S.w; air[to] = vec4(V / 4, S.x); load[to] = S.yz;
+}
+#else // PASS == 28: how each cell of it looks: once, for every ray that will go through it
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+void main()
+{
+    int l = LEV, s = (FROM * GL + l) * GN; ivec3 first = (gasAt[l].xyz >> 3) * 8 + ivec3(gl_WorkGroupID) * 8, c = first + ivec3(gl_LocalInvocationID); int b_ = l * GBN + Blk(first), i = Gas(c), at = l * GN + i; uint was = full[b_]; if ((was & 9u) == 0) return; if ((was & 1u) == 0) { fog[at] = uvec2(0); return; }
+    vec4 A = air[s + i]; if (A.w > 1e8) { fog[at] = uvec2(0); return; } vec2 L = load[s + i]; vec2 d = vec2(Moist(A.w, L.x).y * 1.2 * 190, L.y * fumeA.w); // (drops of sixteen thousandths of a millimetre: 190 m2 for each kilogram)
+    float dark = 0, seen = 1; if (d.x + d.y > .004) { vec3 X = (vec3(c) + .5) * GH[l], to = normalize(vec3(sun.xy, max(sun.z, .15))); float t = GH[l] * .8, step_ = GH[l] * 1.3; int m = l; for (int n = 0; n < 22; ++n) { vec3 Y = X + to * (t + step_ * .5); while (m < GL && !InGas(ivec3(floor(Y / GH[m])), gasAt[m].xyz)) ++m; if (m == GL) break; ivec3 o = ivec3(floor(Y / GH[m])); if (WallAt(m, o)) { seen = 0; break; } vec2 q = unpackHalf2x16(fog[m * GN + Gas(o)].x); dark += (q.x + q.y) * step_; t += step_; step_ *= 1.22; } /* towards the sun: what hangs in between, and whether a wall stands there */
+        for (int e = 0; e < 8; ++e) { ivec3 n = c + ivec3((e & 1) * 2 - 1, (e >> 1 & 1) * 2 - 1, (e >> 2) * 2 - 1); if (InGas(n, gasAt[l].xyz)) { int o = 2 * GL * GBN + l * GBN + Blk(n); if (full[o] == 0) full[o] = 1; } } }
+    fog[at] = uvec2(packHalf2x16(d), packHalf2x16(vec2(min(dark, 60), seen)));
 }
 #endif
 
 #elif PASS == 29 // steam and smoke, along every second ray of every second row
 layout(local_size_x = 8, local_size_y = 8) in;
-float Val(vec2 x) { vec2 c = floor(x), u = fract(x); u = u * u * (3 - 2 * u); uint a_ = uint(int(c.x)) * 73856093u, b_ = uint(int(c.x) + 1) * 73856093u, e_ = uint(int(c.y)) * 19349663u, f_ = uint(int(c.y) + 1) * 19349663u; return mix(mix(float(Hash(a_ ^ e_) & 65535u), float(Hash(b_ ^ e_) & 65535u), u.x), mix(float(Hash(a_ ^ f_) & 65535u), float(Hash(b_ ^ f_) & 65535u), u.x), u.y) / 65535; }
-// What is in the air there: steam, smoke (1/m), and how much sun gets to it
-vec3 Hangs(vec3 X) { vec3 g = X / GC - .5; ivec3 c = ivec3(floor(g)); vec3 t = g - vec3(c); vec3 o = vec3(0); for (int i = 0; i < 8; ++i) { ivec3 a = ivec3(i & 1, i >> 1 & 1, i >> 2); if (InGas(c + a, gasAt.xyz)) o += fog[Gas(c + a)].xyz * (a.x == 1 ? t.x : 1 - t.x) * (a.y == 1 ? t.y : 1 - t.y) * (a.z == 1 ? t.z : 1 - t.z); } return o; }
+// What is in the air there: steam, smoke (1/m), how much hangs between there and the sun, whether the sun gets there
+vec4 Hangs(int l, vec3 X) { vec3 g = X / GH[l] - .5; ivec3 c = ivec3(floor(g)); vec3 t = g - vec3(c); vec4 o = vec4(0); vec2 light = vec2(0); float all = 1e-6; for (int i = 0; i < 8; ++i) { ivec3 a = ivec3(i & 1, i >> 1 & 1, i >> 2); uvec2 f = fog[l * GN + Gas(c + a)]; if (f.x == 0u) continue; float m = (a.x == 1 ? t.x : 1 - t.x) * (a.y == 1 ? t.y : 1 - t.y) * (a.z == 1 ? t.z : 1 - t.z); vec2 d = unpackHalf2x16(f.x); o.xy += d * m; m *= d.x + d.y; light += unpackHalf2x16(f.y) * m; all += m; } o.zw = light / all; return o; }
 void main()
 {
     ivec2 h_ = ivec2(gl_GlobalInvocationID.xy), half_ = (ivec2(size.xy) + 1) / 2; if (any(greaterThanEqual(h_, half_))) return; ivec2 q = min(h_ * 2 + ivec2(size.w & 1u, size.w >> 1 & 1u), ivec2(size.xy) - 1); vec4 c = back[uint(q.y) * size.x + uint(q.x)]; vec2 n_ = (vec2(q) + .5) / vec2(size.xy) * 2 - 1;
-    vec3 ray = ahead.xyz + right.xyz * n_.x * eye.w - up.xyz * n_.y * right.w, lo = vec3(gasAt.xyz) * GC, hi = lo + vec3(GX, GY, GZ) * GC; float len = length(ray), t0 = .05, t1 = c.w > 0 ? c.w : 80; for (int i = 0; i < 3; ++i) { if (abs(ray[i]) < 1e-5) { if (eye[i] < lo[i] || eye[i] > hi[i]) t1 = -1; continue; } float a = (lo[i] - eye[i]) / ray[i], b_ = (hi[i] - eye[i]) / ray[i]; t0 = max(t0, min(a, b_)); t1 = min(t1, max(a, b_)); }
-        float left = 1; vec3 got = vec3(0); if (t1 > t0) { uint s = Hash(uint(q.x) * 1973u ^ uint(q.y) * 9277u ^ size.w * 26699u); float step_ = .22 / len, t = t0 + Rnd(s) * step_; vec3 sky_ = vec3(.62, .70, .80) * .62; for (int i = 0; i < 64 && t < t1 && left > .03; ++i) { vec3 X = eye.xyz + ray * t; ivec3 b0 = clamp(ivec3(floor((X - lo) / (GC * 8))), ivec3(0), ivec3(GX / 8, GY / 8, GZ / 8) - 1);
-                if (full[(b0.z * (GY / 8) + b0.y) * (GX / 8) + b0.x] == 0) { vec3 to = lo + (vec3(b0) + step(vec3(0), ray)) * GC * 8, far2 = (to - eye.xyz) / (abs(ray.x) < 1e-5 || abs(ray.y) < 1e-5 || abs(ray.z) < 1e-5 ? ray + vec3(1e-5) : ray); t = max(min(far2.x, min(far2.y, far2.z)), t) + .02 / len + Rnd(s) * step_ * .5; continue; } // nothing in this block: on to the next
-                vec3 h = Hangs(X); float all = h.x + h.y; if (all > .02) { float t_ = tide.z, fine_ = Val(X.xy * 2.3 + vec2(X.z * 1.9 - t_ * .9, t_ * .23 - X.z * .7)) * .5 + Val(X.yx * 5.9 + vec2(X.z * 5.1 - t_ * 1.7, t_ * .4 + X.z * 2.3)) * .32 + Val(X.xy * 14.3 + vec2(t_ * .6 - X.z * 9.7, X.z * 12.7 - t_ * 3.1)) * .18; /* finer than a cell it is only guessed: wisps, eaten away at the edges first */ float much = max(0, all * 1.9 * fine_ - .75 * (1 - fine_) * min(all, 1.6)), a = 1 - exp(-much * step_ * len); vec3 own = (vec3(h.x) + fumeB.rgb * h.y) / all; got += left * a * own * (sky_ * mix(.55, 1.15, h.z) + vec3(1, .95, .86) * .58 * h.z * max(sun.z, .25) * (1 + 1.2 * pow(max(dot(normalize(ray), sun.xyz), 0), 6))); left *= 1 - a; } t += step_; }
-             } veil[h_.y * half_.x + h_.x] = vec4(got, left);
+    vec3 ray = ahead.xyz + right.xyz * n_.x * eye.w - up.xyz * n_.y * right.w; for (int i = 0; i < 3; ++i) if (abs(ray[i]) < 1e-5) ray[i] = 1e-5; float len = length(ray), end = c.w > 0 ? c.w : 140; vec3 dir = ray / len, lo[GL], hi[GL]; float in_[GL], out_[GL]; for (int l = 0; l < GL; ++l) { in_[l] = 1e9; out_[l] = -1; if (l < gasWas[1].w) continue; lo[l] = (vec3(gasAt[l].xyz) + .5) * GH[l]; hi[l] = lo[l] + vec3(GX - 1, GY - 1, GZ - 1) * GH[l]; vec3 a = (lo[l] - eye.xyz) / ray, b_ = (hi[l] - eye.xyz) / ray, n = min(a, b_), x = max(a, b_); in_[l] = max(max(n.x, n.y), max(n.z, .03)); out_[l] = min(x.x, min(x.y, x.z)); if (out_[l] <= in_[l]) in_[l] = 1e9, out_[l] = -1; }
+    vec4 mid_ = vec4(0); float left = 1; vec3 got = vec3(0); uint s = Hash(uint(q.x) * 1973u ^ uint(q.y) * 9277u ^ size.w * 26699u); float t = .03, jit = Rnd(s), mu_ = dot(dir, sun.xyz); vec3 sky_ = vec3(.50, .62, .80) * .42, sun_ = vec3(1, .95, .86) * .55; float ph = .28 + .72 * (1 - .62 * .62) / pow(1 + .62 * .62 - 1.24 * mu_, 1.5) * .35;
+    for (int i = 0; i < 150 && t < end && left > .02; ++i) { int l = 0; while (l < GL && !(t >= in_[l] && t < out_[l])) ++l; if (l == GL) { float n = 1e9; for (int m = 0; m < GL; ++m) if (in_[m] > t) n = min(n, in_[m]); if (n > 1e8) break; t = n + 1e-4; continue; } float h = GH[l]; vec3 X = eye.xyz + ray * t; ivec3 b0 = ivec3(floor(X / (h * 8)));
+        if (full[2 * GL * GBN + l * GBN + Blk(b0 * 8)] == 0) { vec3 to = ((vec3(b0) + step(vec3(0), ray)) * h * 8 - eye.xyz) / ray; float n = max(min(to.x, min(to.y, to.z)), t) + .01 * h / len; for (int m = 0; m < l; ++m) if (in_[m] > t) n = min(n, in_[m] + 1e-4); t = n; continue; } // nothing in this block: on to the next
+        float step_ = max(h * .8, t * len * .008) / len, take = min(step_, end - t); vec3 Y = eye.xyz + ray * (t + take * jit); jit = fract(jit + .618034); { int j = (int(gasAt[0].w) * GL + l) * GN + Gas(ivec3(floor(Y / h))); if ((full[l * GBN + Blk(ivec3(floor(Y / h)))] & 1u) != 0) { vec4 A = air[j]; if (A.w < 1e8) Y -= A.xyz * gasWas[0].w * .001; } } /* (between two steps it has gone on) */ vec4 f = Hangs(l, Y); float all = f.x + f.y; if (all > .001) { float a = 1 - exp(-all * take * len); vec3 own = (vec3(f.x) * .97 + fumeB.rgb * f.y) / all; vec3 light = sun_ * f.w * (exp(-f.z) * ph + exp(-f.z * .28) * .42 + exp(-f.z * .07) * .16) + sky_ * (.35 + .65 * exp(-f.z * .12)); /* straight from the sun, and what has gone astray in it once and many times */ got += left * a * own * light; left *= 1 - a; mid_ += a * left * vec4(Y, 1); } t += step_; }
+    if (mid_.w > .05 && ((h_.x ^ h_.y * 3) & 7) == 0) { vec3 P = mid_.xyz / mid_.w - eye.xyz; float w_ = (1 - left) * 64 * exp(-dot(n_, n_) * 1.5) / (1 + length(P) * .2); ivec3 a_ = ivec3(P * w_); atomicAdd(seenAt[0], a_.x); atomicAdd(seenAt[1], a_.y); atomicAdd(seenAt[2], a_.z); atomicAdd(seenAt[3], int(w_)); } // where it is that one looks at: the finest box goes there
+    veil[h_.y * half_.x + h_.x] = vec4(got, left);
 }
 
 #elif PASS == 30 // and over the picture: of the four round it the ones that look as far as this point does
