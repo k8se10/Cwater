@@ -1,0 +1,80 @@
+name: Checks
+
+# Builds Cwater on a clean machine, runs every check against reality, and then draws the README's pictures from that run, the
+# tables in the source and GitHub's numbers (tools/readme/panels.py says where each number comes from).
+#
+# The pictures go to a branch of their own, readme-live, as one commit that is replaced each time, so main holds no commits by
+# bots. README.md shows them from raw.githubusercontent.com/k8se10/Cwater/readme-live/.
+#
+# If something does not build or a source is missing, nothing is published and the last pictures stay up. A check that fails is
+# drawn (in red), and the run fails.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-live-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libvulkan-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+
+      - name: Hold it against reality
+        run: |
+          cd build
+          (./suite || true) | tee suite.txt
+          (./looks || true) | tee looks.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Draw
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q fonttools==4.63.0 brotli==1.2.0
+          python tools/readme/panels.py --repo "${{ github.repository }}" --checks build/suite.txt build/looks.txt --out "$RUNNER_TEMP/live"
+
+      - name: Publish if changed
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/live"
+          git init -q -b readme-live
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- *.svg
+          git commit -q -m "chore: update README pictures"
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth=1 "$remote" readme-live && git diff --quiet FETCH_HEAD HEAD; then
+            echo "pictures unchanged"
+          else
+            git push --force "$remote" readme-live
+          fi
+
+      - name: All of them have to hold
+        run: "! grep -h '^  BAD ' build/suite.txt build/looks.txt"

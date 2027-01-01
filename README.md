@@ -1,29 +1,51 @@
-# Cwater
+<p align="center">
+<img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/hero.svg" width="100%" alt="Cwater: fluids for games, each with its real properties. One fluid after another is poured into the letters, in its real colour, with its weight and how thick it is. A line of live data shows the checks, the drops and the commits.">
+</p>
 
-**Fluids for games: water, blood, honey, mud, lava, mercury and ten more, each with its own real properties.** C++20 and Vulkan compute, header only, MIT.
+<p align="center">
+<a href="https://github.com/k8se10/Cwater/actions/workflows/readme-live.yml"><img src="https://img.shields.io/github/actions/workflow/status/k8se10/Cwater/readme-live.yml?style=for-the-badge&labelColor=0f1214&label=Checks" alt="Checks"></a>
+<a href="https://github.com/k8se10/Cwater/commits/main"><img src="https://img.shields.io/github/last-commit/k8se10/Cwater?style=for-the-badge&labelColor=0f1214&label=Last%20commit&color=a78bfa" alt="Last commit"></a>
+<a href="https://github.com/k8se10/Cwater/stargazers"><img src="https://img.shields.io/github/stars/k8se10/Cwater?style=for-the-badge&labelColor=0f1214&label=Stars&color=3ad6e0" alt="Stars"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/k8se10/Cwater?style=for-the-badge&labelColor=0f1214&label=License&color=35d07f" alt="License"></a>
+<a href="https://ko-fi.com/officialk8"><img src="https://img.shields.io/badge/Support_on_Ko--fi-ffb52e?style=for-the-badge&logo=kofi&logoColor=0f1214" alt="Support on Ko-fi"></a>
+</p>
 
-Cwater stands for *Call of Duty water*. It began in Call of Duty: Modern Warfare 3 (2011), an engine from before such things, and is its own project now, so that any game can use it. It is inspired by GWater for Garry's Mod; none of GWater's code is in it.
+<p align="center">
+<a href="#get-started"><img src="https://img.shields.io/badge/Get_started-3ad6e0?style=for-the-badge" alt="Get started"></a>
+<a href="#any-fluid"><img src="https://img.shields.io/badge/Fluids-0f1214?style=for-the-badge" alt="Fluids"></a>
+<a href="docs/USING.md"><img src="https://img.shields.io/badge/In_your_game-0f1214?style=for-the-badge" alt="In your game"></a>
+<a href="docs/SCIENCE.md"><img src="https://img.shields.io/badge/The_science-0f1214?style=for-the-badge" alt="The science"></a>
+<a href="#status"><img src="https://img.shields.io/badge/Known_gaps-0f1214?style=for-the-badge" alt="Known gaps"></a>
+<a href="https://github.com/k8se10/Cwater/issues"><img src="https://img.shields.io/badge/Issues-0f1214?style=for-the-badge&logo=github&logoColor=f1f3ee" alt="Issues"></a>
+</p>
 
-![A curtain of molten steel, a jet of lava, honey, blood, milk, slime](docs/pictures/fluids.jpg)
+**Cwater puts real fluids into games.** Water, blood, honey, mud, lava, mercury: each falls, splashes, creeps, heaps up, glows or sets by its own measured properties. It is C++20 and Vulkan compute, header only, and free for any game.
 
-*Every picture on this page was made by [examples/standalone.cpp](examples/standalone.cpp): no game, no engine, one file.*
+The name stands for *Call of Duty water*. It began in Call of Duty: Modern Warfare 3 (2011), whose engine is from before such things, and is its own project now. It is inspired by GWater for Garry's Mod; none of GWater's code is in it.
 
-## What it does
+<p align="center">
+<img src="docs/pictures/fluids.jpg" width="100%" alt="A curtain of molten steel, a jet of lava, honey, blood, milk and slime in the same small yard">
+</p>
+<p align="center"><sub>Made by <a href="examples/standalone.cpp">examples/standalone.cpp</a>: no game, no engine, one file.</sub></p>
 
-- **Drops**: up to half a million at a time on the graphics card. They fall, join, tear, swing and splash by the numbers of their fluid, and a sheet that gets too thin breaks open. Far away one drop stands for many, and no water is lost by it.
-- **Pools, rivers and floods**: a shallow-water calculation on processor threads of its own, over whatever ground you give it: fronts, jumps, waves, dams, narrow gaps, rough and smooth ground, ground that drinks and dries.
-- **Any fluid**: one line of a table. Density, thickness (also of those that get thinner or thicker when they are pushed), the push a fluid holds still against, surface tension, heat, colour. Honey falls as a thread and creeps, mud stands in a heap, cornstarch turns hard when it is struck, blood sets after some minutes.
-- **Colour from optics, not from a tint**: what a fluid swallows and scatters decides how it looks at every thickness. So blood is nearly black in a pool and red at its rim, and milk is milk.
-- **Heat**: hot ground boils water away, lava gets a skin, glows through the cracks and ends as rock.
-- **The glass before the eye**: what hits it stays its own fluid, runs, is thrown about when one looks round or runs, and is torn by wind down to drops of a millimetre.
-- **People in it**: give it the joints of a body and the fluid runs off it, is pushed aside and thrown up by it, and tells you how hard it pushes back.
-- **Floating and breaking things** (`debris.hpp`): buoyancy, drag, contacts, pieces that break. Works by itself; not drawn here.
+<p align="center">
+<a href="#any-fluid"><img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/card-fluids.svg" width="49%" alt="Any fluid. Each is one line in a table of real properties."></a>
+<a href="#drops-pools-and-rivers"><img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/card-flow.svg" width="49%" alt="Drops and rivers. They fall, join, tear, pool, flood and push back."></a>
+</p>
+<p align="center">
+<a href="#real-colours"><img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/card-colour.svg" width="49%" alt="Real colours. From the light it swallows and scatters, never a tint."></a>
+<a href="#on-your-glass"><img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/card-glass.svg" width="49%" alt="On your glass. Drops run, swing and tear as you look and move."></a>
+</p>
 
-## How it compares with reality
+<p align="center">
+<img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/numbers.svg" width="100%" alt="Cwater in numbers, updated every hour: fluids, checks against reality, drops at a time, the smallest drop on the glass, lines of code and commits.">
+</p>
 
-`suite` and `looks` hold it against formulas and measurements: films of honey and blood running down a slope, how wide a heap of honey gets (Huppert), where mud stops, how waves die in something thick, how fast lava grows a skin, the colours of ketchup, milk, potato and marble as measured in 2001, and more. 69 checks; all of them pass. What is measured, what is a formula and what is only a good guess is written down in [docs/SCIENCE.md](docs/SCIENCE.md).
+<a id="get-started"></a>
 
-## Try it
+## Get started
+
+You need C++20, CMake 3.20, the Vulkan SDK (1.2 or later) and a processor with AVX2.
 
 ```
 cmake -S . -B build
@@ -32,29 +54,101 @@ build/standalone honey 16 honey.ppm jet
 build/standalone "molten steel" 9 steel.ppm fall
 ```
 
-Needs C++20, CMake 3.20, the Vulkan SDK (1.2 or later) and a processor with AVX2. The fluids: water, river water, blood, mud, oil, crude oil, milk, honey, ketchup, cornstarch, wax, slime, sulfuric acid, lava, molten steel, mercury.
+The example takes a fluid, how many seconds to let it flow, the picture to write, and how it comes: `jet`, `fall`, `ball` or `rain`.
 
-On an RTX 2080 Ti the yard above costs about 3 ms a picture at 1600x1000 with 160,000 drops in the air, and 170 MB of its memory.
+> [!TIP]
+> **Want it in your own game?** Add `include/` to your project and follow [Using Cwater](docs/USING.md). You say what the world is made of, open it on your Vulkan device, and hand over the camera, the picture and its distances each frame. You get the picture back with the fluid in it. A Direct3D 9 game can do the same through DXVK, which is how this started.
 
-## Put it into a game
+<a id="any-fluid"></a>
 
-[docs/USING.md](docs/USING.md) goes through it step by step. In short: say what the world is made of, open it on your Vulkan device, and for every picture hand over the camera, the finished picture and its distances; you get the picture back with the fluid in it. A game that draws with Direct3D 9 can do the same through DXVK; that is how it started.
+## Any fluid
 
-## Where it stands
+<p align="center">
+<img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/fluids.svg" width="100%" alt="Every fluid in a tub of its own, with its weight, how thick it is compared with water, and its warmth if it is hot. Thin ones drip and ripple, thick ones come down as a thread and heap up.">
+</p>
 
-Early, and it moves fast: names may still change. Known to be missing or rough:
+A fluid is one line in [`fluid.hpp`](include/cwater/fluid.hpp): how heavy it is, how thick, the push it holds still against, its surface tension, its warmth, when it boils and when it sets. Everything else follows from that line, so your own fluid is one line too.
 
-- only the pool one is nearest to is calculated and drawn in full
-- two different fluids cannot be there at once
-- no water under roofs or running down walls; steep sides of a heap look coarse
-- reflections come from the picture itself, so what is outside it is a guess
-- nothing casts a shadow through it, and there is no sound
-- tried on Windows with an NVIDIA card only. It should build elsewhere; please tell if it does not
+Many fluids change as you push them. Ketchup gives way, cornstarch goes hard when it is struck, mud stands in a heap, and blood sets after some minutes. That is in the table as well.
 
-Reports and ideas are welcome in the issues.
+<a id="real-colours"></a>
 
-## Licence
+## Real colours
 
-[MIT](LICENSE): use it, change it, sell your game with it. A mention is nice, keeping the licence text is the only thing you have to do.
+<p align="center">
+<img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/colours.svg" width="100%" alt="The colour of each fluid on a white tile, from a hundredth of a millimetre to a metre deep. Blood goes from pink through red to nearly black, honey from clear through gold to dark brown, water turns blue only after a metre.">
+</p>
 
-With thanks to GWater and to everybody whose measurements are in [docs/SCIENCE.md](docs/SCIENCE.md).
+What a fluid swallows and scatters decides how it looks at every depth. So blood is nearly black in a pool and red at its rim, and water only turns blue when there is a lot of it. What is hot glows by its temperature.
+
+<a id="drops-pools-and-rivers"></a>
+
+## Drops, pools and rivers
+
+- **Drops** live on the graphics card. They join, tear, swing and splash by the numbers of their fluid, and a sheet that gets too thin breaks open. Far away one drop stands for many, and no water is lost by it.
+- **Pools, rivers and floods** run on processor threads of their own, over any ground you give them: fronts, waves, dams, narrow gaps, rough ground, and ground that drinks and dries.
+- **Heat** boils water away. Lava gets a skin, glows through its cracks and ends as rock.
+- **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
+
+<a id="on-your-glass"></a>
+
+## On your glass
+
+What hits the glass in front of the eye stays its own fluid. It runs, is thrown about when you look round or sprint, and is torn by wind into ever smaller drops.
+
+## Held against reality
+
+<p align="center">
+<img src="https://raw.githubusercontent.com/k8se10/Cwater/readme-live/checks.svg" width="100%" alt="One square for each check of the last run, green if it holds. Below them, some of the checks by name.">
+</p>
+
+Every hour, a clean machine builds Cwater and compares it with formulas and measurements: how fast a film of honey runs down a slope, where mud stops, how waves die in something thick, the colours of ketchup and milk as they were measured. What is measured, what is a formula and what is only a good guess is written down in [The science](docs/SCIENCE.md).
+
+<a id="status"></a>
+
+## Status
+
+**Early, and moving fast.** Names may still change.
+
+| Known gap | Impact | Notes |
+|---|---|---|
+| Only the nearest pool is calculated and drawn in full | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Others wait until you come near |
+| One fluid at a time | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Two different ones can't meet yet |
+| Small ripples are faint | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | A pool moves as one from top to bottom; a surface of its own is being worked on |
+| No water under roofs or down walls | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | The pool has one height at each place |
+| Steep sides of a heap look coarse | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | The pool is worked out in squares of 25 cm |
+| Reflections of what is outside the picture | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | They are a guess |
+| No shadows through it, no sound | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | Still to come |
+| Drawing is tried on Windows with NVIDIA only | <img src="https://img.shields.io/badge/Unknown-4d9dff?style=flat-square" alt="Unknown"> | Everything builds on Linux too. [Tell us](https://github.com/k8se10/Cwater/issues) how it runs on yours |
+
+<details>
+<summary><b>What is in the repository</b></summary>
+
+| Path | What it is |
+|---|---|
+| [`include/cwater/session.hpp`](include/cwater/session.hpp) | Where a game comes in: open, advance, draw |
+| [`fluid.hpp`](include/cwater/fluid.hpp), [`looks.hpp`](include/cwater/looks.hpp) | The fluids, and how they look |
+| [`drops.hpp`](include/cwater/drops.hpp), [`shaders/`](shaders/) | The drops and all the drawing, on the graphics card |
+| [`flow.hpp`](include/cwater/flow.hpp), [`pond.hpp`](include/cwater/pond.hpp) | Pools, rivers and floods |
+| [`heat.hpp`](include/cwater/heat.hpp), [`clot.hpp`](include/cwater/clot.hpp) | Boiling and setting; blood that clots |
+| [`glass.hpp`](include/cwater/glass.hpp), [`debris.hpp`](include/cwater/debris.hpp) | Drops on the glass; things that float and break |
+| [`tests/`](tests/) | The checks against reality |
+| [`tools/readme/`](tools/readme/) | Draws the pictures on this page from live data |
+
+</details>
+
+## Build on it
+
+Reports, ideas and measurements are welcome, also a single number that is better than ours.
+
+<a href="docs/USING.md"><img src="https://img.shields.io/badge/Using_Cwater-3ad6e0?style=for-the-badge" alt="Using Cwater"></a> <a href="docs/SCIENCE.md"><img src="https://img.shields.io/badge/The_science-0f1214?style=for-the-badge" alt="The science"></a> <a href="https://github.com/k8se10/Cwater/issues"><img src="https://img.shields.io/badge/Open_an_issue-0f1214?style=for-the-badge&logo=github&logoColor=f1f3ee" alt="Open an issue"></a>
+
+## Credits
+
+With thanks to GWater for the idea, and to everybody whose measurements are in [The science](docs/SCIENCE.md). The pictures are set in [Isotherm Sans](https://github.com/k8se10/isotherm-sans) (SIL Open Font License 1.1).
+
+## License
+
+[MIT](LICENSE): use it, change it, sell your game with it. Keep the licence text; a mention is nice.
+
+Not affiliated with or endorsed by Activision. Call of Duty and Modern Warfare are trademarks of Activision Publishing, Inc.
