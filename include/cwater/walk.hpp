@@ -11,6 +11,7 @@ struct Surface { // metres, z up; asked from several threads at once
     virtual ~Surface() = default;
     virtual bool Down(float x, float y, float from, float reach, float& z, uint8_t& made) const = 0; // what is below a place: how high it is, and what it is made of (kMaterials)
     const class Chart* chart = nullptr;                                                             // the whole of it, once it is known (chart.hpp)
+    virtual int Triangles(int (*take)(const float* corners, const uint8_t* made, int count, void* user), void* user) const { (void)take; (void)user; return 0; } // all of it, nine floats (metres) for each triangle and what it is made of (kMaterials; may be nullptr): then nothing has to be felt out by rays (mesh.hpp)
     virtual float Way(const float* a, const float* b) const = 0;                                   // how much of the way from a to b is free, 0 to 1
 };
 struct Walk {

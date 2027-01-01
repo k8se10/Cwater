@@ -89,7 +89,7 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 - **Pools, rivers and floods** run on processor threads of their own, over any ground you give them: fronts, waves, dams, narrow gaps, rough ground, and ground that drinks and dries.
 - **The surface** has waves of its own, with surface tension: rings from every raindrop, a wake behind whoever wades, echoes from the walls. What moves deep down hardly stirs it, as in reality.
 - **Heat** boils water where it touches hot ground, and it steams. Lava gets a skin, glows through its cracks and ends as rock.
-- **Steam and smoke** are air that is calculated: warm air rises, what condenses gives its heat back, and walls, ceilings and doorways turn it aside. Five boxes, one in the other, with cells from 5 cm to 80 cm, reach 50 metres to each side. Weaker cards leave out the finest.
+- **Steam and smoke** are air that is calculated: warm air rises, what condenses gives its heat back, and walls, ceilings and doorways turn it aside. Seven boxes, one in the other, with cells from 5 cm to 3.2 m, reach 200 metres to each side. Weaker cards leave out the finest.
 - **Ice** grows from the surface, as fast as real cold lets it: 4 cm in a day at -10 °C. It stills the waves, catches drops, and breaks under whatever is heavy or fast enough. A dial makes time run faster.
 - **Thickness changes:** fluids stiffen as they cool, and what has something stirred into it stiffens as it dries.
 - **Things that drive through it** take their room, push a bow wave, throw spray, part the smoke, and are held back by the drag.
@@ -137,7 +137,8 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 | [`drops.hpp`](include/cwater/drops.hpp), [`shaders/`](shaders/) | The drops and all the drawing, on the graphics card |
 | [`flow.hpp`](include/cwater/flow.hpp), [`pond.hpp`](include/cwater/pond.hpp) | Pools, rivers and floods |
 | [`ripples.hpp`](include/cwater/ripples.hpp) | The small waves on their surface |
-| [`walk.hpp`](include/cwater/walk.hpp) | Ground taken from any map, by asking it with rays |
+| [`mesh.hpp`](include/cwater/mesh.hpp) | Ground and walls of a whole map, however large, out of its triangles: a million of them in a tenth of a second |
+| [`walk.hpp`](include/cwater/walk.hpp), [`chart.hpp`](include/cwater/chart.hpp) | Ground taken from any map by asking it with rays, for when there are no triangles |
 | [`heat.hpp`](include/cwater/heat.hpp), [`clot.hpp`](include/cwater/clot.hpp) | Boiling and setting; blood that clots |
 | [`glass.hpp`](include/cwater/glass.hpp), [`debris.hpp`](include/cwater/debris.hpp) | Drops on the glass; things that float and break |
 | [`tests/`](tests/) | The checks against reality |

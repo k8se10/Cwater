@@ -17,6 +17,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#include "mesh.hpp"
 #include "walk.hpp"
 namespace cwater::ground {
 class Chart
@@ -24,17 +25,22 @@ class Chart
 public:
     static constexpr float kCell = .125f; static constexpr int kTile = 64, kTiles = 160; // tiles of 8 m, 1,280 m from one side to the other
     struct Tile { float z[kTile * kTile]; uint8_t kind[kTile * kTile], made[kTile * kTile]; }; // kind: 0 not known, 1 something stands in the way, 2 reached on foot, 3 seen from above
-    std::atomic<float> near_{ 0 }; std::atomic<bool> done{ false }, quit{ false }; std::atomic<int> cells{ 0 }, above{ 0 }; std::string file; double took = 0; bool fromFile = false; float start[3] = {};
+    std::atomic<float> near_{ 0 }; std::atomic<bool> done{ false }, quit{ false }; std::atomic<int> cells{ 0 }, above{ 0 }; std::string file; double took = 0; bool fromFile = false, drawn = false; /* it is known as its triangles */ float start[3] = {};
     ~Chart() { quit = true; if (t_.joinable()) t_.join(); }
     // Begins: from where somebody stands (metres). path: where it is kept, or nothing; stamp: what has to be the same for a kept one to be right
-    void Begin(const Surface& s, const float* stands, const std::string& path = {}, uint64_t stamp = 0) { memcpy(start, stands, 12); west_ = int(std::floor(stands[0] / 8)) - kTiles / 2; south_ = int(std::floor(stands[1] / 8)) - kTiles / 2; file = path; stamp_ = stamp; for (auto& q : tile_) q = nullptr; t_ = std::thread([this, &s] { const auto a = std::chrono::steady_clock::now(); if (Load()) fromFile = true; else { Foot(s); if (!quit) Above(s); if (!quit) Save(); } took = std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count(); if (!quit) near_ = 1e9f; done = true; }); }
+    void Begin(const Surface& s, const float* stands, const std::string& path = {}, uint64_t stamp = 0) { memcpy(start, stands, 12); west_ = int(std::floor(stands[0] / 8)) - kTiles / 2; south_ = int(std::floor(stands[1] / 8)) - kTiles / 2; file = path; stamp_ = stamp; for (auto& q : tile_) q = nullptr; t_ = std::thread([this, &s] { const auto a = std::chrono::steady_clock::now(); { auto m = std::make_unique<Mesh>(); if (m->Build(s, quit)) { mesh_ = std::move(m); drawn = true; } } if (quit || drawn) ; else if (Load()) fromFile = true; else { Foot(s); if (!quit) Above(s); if (!quit) Save(); } took = std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count(); if (!quit) near_ = 1e9f; done = true; }); }
     // How high it is there, and what is known about the place; 0 for what is not known (yet)
     int At(float x, float y, float& z, uint8_t& made) const { return Cell(int(std::floor(x / kCell)), int(std::floor(y / kCell)), z, made); }
-    int Cell(int X, int Y, float& z, uint8_t& made) const { const Tile* t = Of(X, Y); if (!t) return 0; const int k = In(X, Y); z = t->z[k]; made = t->made[k]; return t->kind[k]; }
+    const Mesh* Whole() const { return done && drawn ? mesh_.get() : nullptr; }
+    // For a map known as triangles: works the ground of this piece out; At, Cell and Square then speak of it
+    void Prepare(const float* box, const float* stands) const { const Mesh* m = Whole(); if (!m) return; auto p = m->Round(box[0], box[1], std::max(box[2] - box[0], box[3] - box[1]), stands); m->Forget((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, std::max(box[2] - box[0], box[3] - box[1]) * 2); { std::lock_guard<std::mutex> g(patchLock_); patch_ = p; } ++turn_; }
+    std::shared_ptr<const Mesh::Patch> Last() const { std::lock_guard<std::mutex> g(patchLock_); return patch_; }
+    int Cell(int X, int Y, float& z, uint8_t& made) const { if (drawn) { static thread_local std::shared_ptr<const Mesh::Patch> p; static thread_local const Chart* whose = nullptr; static thread_local unsigned had = 0; if (whose != this || had != turn_) { had = turn_; whose = this; p = Last(); } if (!p || !p->In(X, Y)) return 0; const size_t k = size_t(Y - p->Y0) * p->n + (X - p->X0); z = p->z[k]; made = p->made[k]; return p->kind[k]; } const Tile* t = Of(X, Y); if (!t) return 0; const int k = In(X, Y); z = t->z[k]; made = t->made[k]; return t->kind[k]; }
     bool Known(float x, float y, float r) const { if (done) return true; return std::max(std::fabs(x - start[0]), std::fabs(y - start[1])) + r < near_; } // is all of it known for so far round?
     // One square of a field: four of ours. Where a good part of it is high it is high; otherwise as high as the lower ones are on average
     float Square(int X, int Y, uint8_t& made, uint8_t& kind) const { float z[4]; int n = 0; kind = 0; for (int i = 0; i < 4; ++i) { uint8_t m; float q; const int k = Cell(X + (i & 1), Y + (i >> 1), q, m); if (!k) continue; z[n++] = q; made = m; kind = std::max<uint8_t>(kind, uint8_t(k)); } if (!n) return -1e9f; std::sort(z, z + n); const float low = z[0], high = z[n - 1]; if (high - low < .25f) { float s = 0; for (int i = 0; i < n; ++i) s += z[i]; return s / n; } float s = 0; int c = 0; const bool up = n >= 2 && z[n - 2] > low + .25f; for (int i = 0; i < n; ++i) if (up ? z[i] > high - .25f : z[i] < low + .25f) s += z[i], ++c; return s / c; }
 private:
+    std::unique_ptr<Mesh> mesh_; mutable std::shared_ptr<const Mesh::Patch> patch_; mutable std::mutex patchLock_; mutable std::atomic<unsigned> turn_{ 1 };
     std::thread t_; std::atomic<Tile*> tile_[kTiles * kTiles] = {}; std::vector<std::unique_ptr<Tile>> own_; int west_ = 0, south_ = 0; uint64_t stamp_ = 0;
     static int Fl(int a) { return a >= 0 ? a / kTile : -((-a + kTile - 1) / kTile); } static int In(int X, int Y) { return (Y & (kTile - 1)) * kTile + (X & (kTile - 1)); }
     Tile* Of(int X, int Y) const { const int a = Fl(X) - west_, b = Fl(Y) - south_; return a < 0 || b < 0 || a >= kTiles || b >= kTiles ? nullptr : tile_[b * kTiles + a].load(std::memory_order_acquire); }
