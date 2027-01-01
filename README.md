@@ -54,7 +54,7 @@ build/standalone honey 16 honey.ppm jet
 build/standalone "molten steel" 9 steel.ppm fall
 ```
 
-The example takes a fluid, how many seconds to let it flow, the picture to write, and how it comes: `jet`, `fall`, `ball` or `rain`.
+The example takes a fluid, how many seconds to let it flow, the picture to write, and how it comes: `jet`, `fall`, `ball`, `rain`, `pool`, `wade`, `heat` or `embers`. Add part of a graphics card's name to pick one.
 
 > [!TIP]
 > **Want it in your own game?** Add `include/` to your project and follow [Using Cwater](docs/USING.md). You say what the world is made of, open it on your Vulkan device, and hand over the camera, the picture and its distances each frame. You get the picture back with the fluid in it. A Direct3D 9 game can do the same through DXVK, which is how this started.
@@ -87,7 +87,8 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 
 - **Drops** live on the graphics card. They join, tear, swing and splash by the numbers of their fluid, and a sheet that gets too thin breaks open. Far away one drop stands for many, and no water is lost by it.
 - **Pools, rivers and floods** run on processor threads of their own, over any ground you give them: fronts, waves, dams, narrow gaps, rough ground, and ground that drinks and dries.
-- **Heat** boils water away. Lava gets a skin, glows through its cracks and ends as rock.
+- **The surface** has waves of its own, with surface tension: rings from every raindrop, a wake behind whoever wades, echoes from the walls. What moves deep down hardly stirs it, as in reality.
+- **Heat** boils water where it touches hot ground, and it steams. Lava gets a skin, glows through its cracks and ends as rock.
 - **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
 
 <a id="on-your-glass"></a>
@@ -114,12 +115,12 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 |---|---|---|
 | Only the nearest pool is calculated and drawn in full | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Others wait until you come near |
 | One fluid at a time | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Two different ones can't meet yet |
-| Small ripples are faint | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | A pool moves as one from top to bottom; a surface of its own is being worked on |
+| Steam is drawn, not calculated | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | It rises and drifts, but doesn't flow round things. A simulation of the air is next |
 | No water under roofs or down walls | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | The pool has one height at each place |
 | Steep sides of a heap look coarse | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | The pool is worked out in squares of 25 cm |
 | Reflections of what is outside the picture | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | They are a guess |
 | No shadows through it, no sound | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | Still to come |
-| Drawing is tried on Windows with NVIDIA only | <img src="https://img.shields.io/badge/Unknown-4d9dff?style=flat-square" alt="Unknown"> | Everything builds on Linux too. [Tell us](https://github.com/k8se10/Cwater/issues) how it runs on yours |
+| Drawing is tried on Windows only, with an NVIDIA and an AMD card | <img src="https://img.shields.io/badge/Unknown-4d9dff?style=flat-square" alt="Unknown"> | Everything builds on Linux too. [Tell us](https://github.com/k8se10/Cwater/issues) how it runs on yours |
 
 <details>
 <summary><b>What is in the repository</b></summary>
@@ -130,6 +131,8 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 | [`fluid.hpp`](include/cwater/fluid.hpp), [`looks.hpp`](include/cwater/looks.hpp) | The fluids, and how they look |
 | [`drops.hpp`](include/cwater/drops.hpp), [`shaders/`](shaders/) | The drops and all the drawing, on the graphics card |
 | [`flow.hpp`](include/cwater/flow.hpp), [`pond.hpp`](include/cwater/pond.hpp) | Pools, rivers and floods |
+| [`ripples.hpp`](include/cwater/ripples.hpp) | The small waves on their surface |
+| [`walk.hpp`](include/cwater/walk.hpp) | Ground taken from any map, by asking it with rays |
 | [`heat.hpp`](include/cwater/heat.hpp), [`clot.hpp`](include/cwater/clot.hpp) | Boiling and setting; blood that clots |
 | [`glass.hpp`](include/cwater/glass.hpp), [`debris.hpp`](include/cwater/debris.hpp) | Drops on the glass; things that float and break |
 | [`tests/`](tests/) | The checks against reality |

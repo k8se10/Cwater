@@ -66,6 +66,17 @@ Every fluid but water is drawn by its own optics (`looks.hpp`, one line each). W
 - **Known to be missing**: no colours of thin oil films; two fluids cannot meet; a stain goes when another fluid is chosen.
 - **Shapes**: only the smallest drops are round. Larger ones in the air swing in two to five lobes at once (Rayleigh: n (n - 1) (n + 2) tension / (density r3)); what has landed is ragged. How uneven, by size, is a guess.
 
+## The surface
+
+- **Two things, not one**: shallow water moves as one from the ground to the top, which is right for what is long against its depth and wrong for everything small. So the body and its surface are kept apart, as Jeschke and Wojtan do (2023, "Generalizing Shallow Water Simulations with Dispersive Surface Waves"), here with surface tension as well (`ripples.hpp`).
+- **Speed of small waves**: omega2 = (g k + tension / density k3) tanh(k depth) (Airy, Kelvin). Waves from 3.5 cm to a metre run within 8 % of it, most within 5 %, in every direction. `suite ripples`. The 7 x 7 numbers that do this go back to an idea of Tessendorf's (iWave, 2004).
+- **How they die**: 2 nu k2 (Lamb), and the drag of the skin that is on every water that is not freshly poured: k root(nu omega) / 2 root 2 if it cannot be stretched; two thirds of that here, a guess. In honey none lives for a tenth of a second.
+- **Rings from drops**: the hole a drop makes is d (Fr / 3)^1/4 deep (Pumphrey and Elmore 1990, general knowledge); how much of it becomes waves, about half a percent of the drop's energy, is a guess.
+- **Bodies**: what moves below the surface is felt by a wave as e^(-k depth): legs near the ground make only long waves, near the surface also short ones. The surface runs about 1.17 times as fast as the water as a whole (a seventh-root profile; the USGS uses .85 the other way round).
+- **Wind**: mean square of the slope .003 + .0051 times the wind's speed (Cox and Munk 1954). Still water without wind is a mirror.
+- **Boiling**: where water touches ground that is hotter than it boils at, at once, not when all of it is hot. How high the bubbles get in colder water is a guess. Ground at 900 C gives about a thousandth of the light of a sunlit wall: by day one hardly sees it.
+- **Thick fluids on the glass**: sheared over by what pulls at them (stress over viscosity), drawn back by tension over viscosity; they run at a film's speed, rho g h2 / 3 mu.
+
 ## Blood that sets
 
 Blood in the open begins to set after 3 to 15 minutes (a general-audience article; depends on how much, where and how warm) and is a jelly soon after: here from 4 to 8 minutes. A normal clot ends at 40 to 60 % of the blood's room, most of it within four hours; the rest is serum, which stands at the rim. Dried blood turns from red to brown as its haemoglobin oxidises. What holds a set clot still (about 50 Pa) and how it thickens before it sets are guesses. `suite clot`.

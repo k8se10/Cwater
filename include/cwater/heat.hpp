@@ -32,10 +32,14 @@ struct Layer {
             const float hold = d * c * h; float T = warm[i];
             // into the ground or out of it. On very hot ground the liquid floats on its own steam, and takes up less (Leidenfrost: from about 200 C over its boiling point)
             const float more = under[i] - f.boils; float touch = 900; if (f.boils < 1000) { if (more > 200) touch = 250; else if (more > 5) touch = 900 + 9000 * std::min(1.f, more / 30) * (more > 120 ? (200 - more) / 80 : 1); } else touch = 2 * f.holdsHeat / std::max(.02f, h * .5f);
-            { const float k = 1 / (1 / hold + 1 / ground), q = (under[i] - T) * k * (1 - std::exp(-touch * seconds / k)); T += q / hold; under[i] -= q / ground; }
+            boil[i] *= std::exp(-seconds * 3);
+            { const float k = 1 / (1 / hold + 1 / ground), q = (under[i] - T) * k * (1 - std::exp(-touch * seconds / k)); under[i] -= q / ground; float stays_ = q;
+                // It boils where it touches the ground, long before all of it is hot: bubbles rise, and go out again in what is cold. What gets to the top is steam: nearly all of it where it is shallow or nearly boiling, hardly any through a metre of cold water
+                if (f.boils < 1000 && more > 5 && q > 0) { const float part = T / f.boils, up = std::exp(-h / (.12f + 1.1f * part * part * part)), hard = std::min(1.f, q / seconds / 2.5e5f), kg = std::min(d * h * .5f, q * up / f.boiling); h -= kg / d; gone += kg * w.cell * w.cell; steam[i] += kg; stays_ -= kg * f.boiling; boil[i] = std::max(boil[i], hard * (.12f + .88f * up)); w.air[i] = std::max(w.air[i], hard * .09f); w.foam[i] = std::max(w.foam[i], hard * up * .6f); }
+                T += stays_ / hold; }
             if (!stays) { T -= Off(T, skin[i]) * seconds / hold; T = std::max(T, std::min(air, warm[i])); }
             // more than it can hold: it boils away
-            boil[i] *= std::exp(-seconds * 3); if (T > f.boils) { const float kg = std::min(d * h, (T - f.boils) * hold / f.boiling); h -= kg / d; gone += kg * w.cell * w.cell; steam[i] += kg; T = f.boils; boil[i] = std::min(1.f, std::max(boil[i], kg / seconds * 8)); w.foam[i] = std::max(w.foam[i], boil[i] * .5f); w.air[i] = std::max(w.air[i], boil[i] * .4f); }
+            if (T > f.boils) { const float kg = std::min(d * h, (T - f.boils) * hold / f.boiling); h -= kg / d; gone += kg * w.cell * w.cell; steam[i] += kg; T = f.boils; boil[i] = std::min(1.f, std::max(boil[i], kg / seconds * 8)); w.foam[i] = std::max(w.foam[i], boil[i] * .5f); w.air[i] = std::max(w.air[i], boil[i] * .4f); }
             // what is hot enough to set gets a skin; where it is torn along the skin breaks; what is cold right through is rock
             if (f.sets > 100) { const float speed = std::hypot(w.u[i], w.v[i]); if (T > f.sets && T - f.sets < 400) { skin[i] = std::min(h * .8f, std::sqrt(skin[i] * skin[i] + 2 * .35f * 9.6e-7f * seconds * 2.45f)); } if (speed > .4f) skin[i] *= std::exp(-seconds * (speed - .4f) * 2); }
             if (T < f.sets && f.sets > 40) { const float part = std::min(1.f, (f.sets - T) * c / f.setting + (h < .004f ? 1.f : 0.f)), q = h * part; w.ground[i] += q; rock[i] += q; h -= q; set += q * w.cell * w.cell; under[i] += (T - under[i]) * std::min(1.f, d * c * q / ground); T = std::min(f.sets, T + part * f.setting / c); if (h < 1e-4f) h = 0; }
