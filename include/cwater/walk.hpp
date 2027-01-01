@@ -10,6 +10,7 @@ namespace cwater::ground {
 struct Surface { // metres, z up; asked from several threads at once
     virtual ~Surface() = default;
     virtual bool Down(float x, float y, float from, float reach, float& z, uint8_t& made) const = 0; // what is below a place: how high it is, and what it is made of (kMaterials)
+    const class Chart* chart = nullptr;                                                             // the whole of it, once it is known (chart.hpp)
     virtual float Way(const float* a, const float* b) const = 0;                                   // how much of the way from a to b is free, 0 to 1
 };
 struct Walk {
