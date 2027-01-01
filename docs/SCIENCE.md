@@ -77,6 +77,24 @@ Every fluid but water is drawn by its own optics (`looks.hpp`, one line each). W
 - **Boiling**: where water touches ground that is hotter than it boils at, at once, not when all of it is hot. How high the bubbles get in colder water is a guess. Ground at 900 C gives about a thousandth of the light of a sunlit wall: by day one hardly sees it.
 - **Thick fluids on the glass**: sheared over by what pulls at them (stress over viscosity), drawn back by tension over viscosity; they run at a film's speed, rho g h2 / 3 mu.
 
+## What each of them gives off
+
+Researched for a simulation of the air over the fluids; of this only steam over water is built so far. "Looked up": read in a source on 1 January 2027. "General": textbook knowledge, not looked up.
+
+| Fluid | What comes off it | When | How it leaves, how it looks |
+|---|---|---|---|
+| Water, river water | water vapour | always; seen from some 30 C over the air's warmth, and when boiling | evaporates from the surface (Dalton: by the difference in vapour pressure); seen only where the damp warm air meets cold and drops form, gone again when it has thinned out (general) |
+| Mud | water vapour; marsh gas: methane, some hydrogen sulfide | always, more when it is stirred or the pressure changes (looked up) | in bubbles: 34 to 45 % of what a marsh gives off; the gas itself cannot be seen |
+| Blood, milk, ketchup, cornstarch, slime | water vapour, they are mostly water; smoke once dry | as water; blood curdles at 60 to 70 C, milk foams over, thick ones spit: each bubble has to lift a lid (general) | steam; later brown, pungent smoke |
+| Honey | water vapour (a sixth of it is water); smoke | foams above 100 C, caramel from about 160, smokes near 190 C (general) | foam with large slow bubbles, then brown smoke |
+| Motor oil | oil mist | flash point 210 to 240 C for 10W-40 (looked up: Mobil, Motul) | bluish white smoke, thick; may catch fire |
+| Crude oil | light fractions: petrol, benzene | always: .165 x (share that boils below 180 C) x ln(minutes) percent (Fingas, looked up), whatever the wind | unseen, heavier than air, creeps along the ground and shimmers; dark smoke when hot |
+| Wax | wax vapour | flash point about 199 C (looked up: NIOSH) | dense white smoke of tiny wax drops; burns |
+| Sulfuric acid, 98 % | nothing at room temperature (looked up); sulfur trioxide and water | above 300 C; boils at 337 C | together they make a dense white mist of acid, heavier than air |
+| Lava | water vapour, carbon dioxide, sulfur dioxide, hydrogen chloride | always | nearly all of it steam: one volcano gives 224 kg of water a second, 5.9 of carbon dioxide, 4.2 of sulfur dioxide (Yasur, looked up); bubbles burst and throw spatter; a bluish haze in air that shimmers with heat. Into water: a white plume of steam with acid and splinters of glass (USGS, looked up) |
+| Molten steel | iron oxide dust (looked up: main part of a converter's fume), carbon monoxide | always | rust-brown smoke, sparks |
+| Mercury | mercury vapour | always, more when warm; boils at 357 C (general) | cannot be seen |
+
 ## Blood that sets
 
 Blood in the open begins to set after 3 to 15 minutes (a general-audience article; depends on how much, where and how warm) and is a jelly soon after: here from 4 to 8 minutes. A normal clot ends at 40 to 60 % of the blood's room, most of it within four hours; the rest is serum, which stands at the rim. Dried blood turns from red to brown as its haemoglobin oxidises. What holds a set clot still (about 50 Pa) and how it thickens before it sets are guesses. `suite clot`.
