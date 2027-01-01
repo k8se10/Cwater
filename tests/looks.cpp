@@ -1,0 +1,16 @@
+// Does the formula for how a fluid looks (looks.hpp) say what was measured? And a picture of all of them: looks.ppm, each over black and white stripes, thin to thick from left to right.
+#include <cstdio>
+#include <cstring>
+#include <algorithm>
+#include "cwater/looks.hpp"
+static int bad = 0, all = 0; static void Is(const char* what, double is, double should, double by) { const bool ok = std::fabs(is - should) <= by; ++all; bad += !ok; printf("  %s %-46s %.3f (should be %.3f)\n", ok ? "ok " : "BAD", what, is, should); }
+int main()
+{
+    using namespace cwater::fluid; struct M { const char* name; float s[3], a[3], R[3]; }; static const M m[] = { { "ketchup", { 180, 70, 30 }, { 61, 970, 1450 }, { .16f, .01f, .00f } }, { "whole milk", { 2550, 3210, 3770 }, { 1.1f, 2.4f, 14 }, { .91f, .88f, .76f } }, { "skim milk", { 700, 1220, 1900 }, { 1.4f, 2.5f, 14.2f }, { .81f, .81f, .69f } }, { "potato", { 680, 700, 550 }, { 2.4f, 9, 120 }, { .77f, .62f, .21f } }, { "marble", { 2190, 2620, 3000 }, { 2.1f, 4.1f, 7.1f }, { .83f, .79f, .75f } } }; // Jensen, Marschner, Levoy and Hanrahan 2001, figure 5
+    for (const M& x : m) for (int i = 0; i < 3; ++i) { char b[60]; sprintf_s(b, "%s, %s", x.name, i == 0 ? "red" : i == 1 ? "green" : "blue"); Is(b, Layer(x.a[i], x.s[i], 10, 0), x.R[i], .07); }
+    float g1[3], g2[3]; Glow(1200, g1); Glow(600, g2); Is("glow at 1200 C: green to red", g1[1] / g1[0], .2, .06); Is("glow at 600 C: green to red", g2[1] / g2[0], 1 / 27., .02); float g3[3]; Glow(900, g3); Is("a hundred degrees round 900 C: red changes", [] { float a[3], b[3]; Glow(950, a); Glow(850, b); return a[0] / b[0]; }(), 6, 4);
+    { const Look& b = kLooks[2]; const auto red = [&](float deep) { return std::pow(Layer(b.soak[0], b.scatter[0], deep, .45f), 1 / 2.2f) * 255; }; const auto green = [&](float deep) { return std::pow(Layer(b.soak[1], b.scatter[1], deep, .45f), 1 / 2.2f) * 255; }; printf("  blood on light ground: %.0f %.0f at .05 mm, %.0f %.0f at .2 mm, %.0f %.0f at 5 mm (red, green of 255)\n", red(5e-5f), green(5e-5f), red(2e-4f), green(2e-4f), red(5e-3f), green(5e-3f)); Is("a smear of blood is bright red", red(1e-4f), 125, 30); Is("a pool of it nearly black", red(5e-3f), 55, 15); }
+    for (size_t i = 0; i < sizeof(kLooks) / sizeof(kLooks[0]); ++i) { const Look& l = kLooks[i]; float c[3]; for (int k = 0; k < 3; ++k) { const float R = l.metal[0] > 0 ? l.metal[k] : Layer(l.soak[k], l.scatter[k], .5f, 0); c[k] = 255 * std::pow(std::min(1.f, R), 1 / 2.2f); } printf("  %-14s half a metre of it: %3.0f %3.0f %3.0f\n", kFluids[i].name, c[0], c[1], c[2]); }
+    const int N = int(sizeof(kLooks) / sizeof(kLooks[0])), W = 900, H = N * 50; FILE* f = fopen("looks.ppm", "wb"); fprintf(f, "P6 %d %d 255\n", W, H); for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x) { const Look& l = kLooks[y / 50]; const float deep = .00002f * std::pow(25000.f, x / float(W)), bed = (x / 12) & 1 ? .6f : .08f; for (int k = 0; k < 3; ++k) { const float R = y % 50 > 46 ? 1.f : l.metal[0] > 0 ? l.metal[k] : Layer(l.soak[k], l.scatter[k], deep, bed); fputc(int(255 * std::pow(std::min(1.f, std::max(0.f, R)), 1 / 2.2f)), f); } } fclose(f);
+    printf(bad ? "%d of %d are WRONG\n" : "all good: %d of %d\n", bad ? bad : all, all); return bad;
+}

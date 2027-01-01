@@ -1,0 +1,5 @@
+build/
+*.ppm
+*.spv
+__pycache__/
+.vs/
