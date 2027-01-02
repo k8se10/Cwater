@@ -124,6 +124,7 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 
 | Known gap | Impact | Notes |
 |---|---|---|
+| Standing and flowing water is worked out as heights over the ground, not in three dimensions | <img src="https://img.shields.io/badge/High-e5484d?style=flat-square" alt="High"> | It can't fill a pipe or a tunnel to the roof, and edges look square. Its replacement is being built: [`space.hpp`](include/cwater/space.hpp) works liquid and air out together in three dimensions, in any shape. It runs on the processor, far slower than real time, and nothing uses it yet |
 | Only the nearest pool is calculated and drawn in full | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Others wait until you come near |
 | One fluid at a time | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Two different ones can't meet yet |
 | The new air has only been timed on a small graphics chip | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | A step takes up to 110 ms there with the finest cells, so it drops them by itself. Larger cards have not been timed yet |
