@@ -20,8 +20,9 @@ if(PROJECT_IS_TOP_LEVEL)
   add_executable(suite tests/suite.cpp)
   target_link_libraries(suite cwater Threads::Threads)
   add_test(NAME suite COMMAND suite)
-  add_executable(space tests/space.cpp) # the coming core, in three dimensions; not part of the checks yet: one of them still fails
+  add_executable(space tests/space.cpp) # the coming core, in three dimensions
   target_link_libraries(space cwater Threads::Threads)
+  add_test(NAME space COMMAND space)
   add_executable(bench tests/bench.cpp)
   target_link_libraries(bench cwater Threads::Threads)
   add_executable(looks tests/looks.cpp)
