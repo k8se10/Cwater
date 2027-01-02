@@ -96,7 +96,8 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 - **Splashes** follow how fast and how large a thing is: a crown of water with fingers, a hole behind it, and a column when the hole closes. Before a leg that wades the water piles up as high as its speed lifts it.
 - **Sound** is recorded water, blended the way games do an engine: from a trickle to a torrent, by the power the water loses there, and deeper the stronger it is.
 - **Gaps** let it through: between pickets, under doors, through slits, also askew to everything, and a sheet of metal as thin as nothing holds it. Every wall and every thing in a map is searched for ways through at points 3 cm apart.
-- **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge falls as a sheet from the true edge, thinner the faster it gets, until it tears.
+- **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge leaves it as drops and threads at the true edge.
+- **A whole map** is under water, not only the place where one stands: squares of 25 cm round whoever looks, squares of two metres for all the rest, up to 1.5 km across. Both are one body of water. What runs over the border between them is handed on, to the last litre, and waves go through. Rain falls on all of it that lies under the open sky.
 - **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
 
 <a id="on-your-glass"></a>
@@ -126,6 +127,7 @@ Every hour, a clean machine builds Cwater and compares it with formulas and meas
 | The new air has only been timed on a small graphics chip | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | A step takes up to 110 ms there with the finest cells, so it drops them by itself. Larger cards have not been timed yet |
 | No water under roofs or down walls | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | The pool has one height at each place |
 | Steep sides of a heap look coarse | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | The pool is worked out in squares of 25 cm |
+| Far from whoever looks there are no single drops, and nothing freezes, boils or sets | <img src="https://img.shields.io/badge/Medium-ffb52e?style=flat-square" alt="Medium"> | Out there water is worked out in squares of two metres |
 | Reflections of what is outside the picture | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | They are a guess |
 | No shadows through it; every fluid sounds like water, thick ones softer; boiling is still silent | <img src="https://img.shields.io/badge/Low-66727a?style=flat-square" alt="Low"> | Still to come |
 | Drawing is tried on Windows only, with an NVIDIA and an AMD card | <img src="https://img.shields.io/badge/Unknown-4d9dff?style=flat-square" alt="Unknown"> | Everything builds on Linux too. [Tell us](https://github.com/k8se10/Cwater/issues) how it runs on yours |

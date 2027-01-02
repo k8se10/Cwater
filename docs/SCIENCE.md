@@ -120,6 +120,7 @@ Looked up on 1 January 2027, unless it says otherwise.
 - **Going in**: a smooth wetted ball only pulls air in behind it from about 7 m/s on; below that the splash stays with it.
 - **Waves round what moves**: below 23 cm/s it makes no steady waves at all. Above that, short ripples stand before it and the long ones trail behind in a wedge of 19.5 degrees to each side. Before a round post the water stands higher with its speed, by its Froude number.
 - **Running up a slope**: without friction to U^2 / 2g; in the laboratory on average about 60 percent of that (bores from a broken dam on a plane beach). The thin tongue is braked with a friction factor of .02 to .06, several times as much as a deep stream.
-- **Falling over a ledge**: a parabola from the edge, thinner the faster it gets (general). How soon it tears is a guess.
+- **Falling over a ledge**: drops and threads that leave it at the true edge with the speed of the water, and fall as anything falls. A closed sheet was tried and taken out again: at these amounts it looked like glass.
+- **A whole map**: the same shallow water equations in squares of two metres, with Manning's friction. Through a gate goes what goes over a broad weir, 1.7 b h^1.5 (checked: 1.88 percent of the water in a minute, 1.85 by the formula).
 - **Lumps in smoke**: smoke is never spread evenly in a cell, and that is why it has an edge (general). How large the lumps are and how clear it is between them is chosen by eye.
 - **Sound**: a bubble rings at 3.26 / radius (Minnaert). How loud a stream is for the power it loses is a guess.
