@@ -96,7 +96,8 @@ What a fluid swallows and scatters decides how it looks at every depth. So blood
 - **Splashes** follow how fast and how large a thing is: a crown of water with fingers, a hole behind it, and a column when the hole closes. Before a leg that wades the water piles up as high as its speed lifts it.
 - **Sound** is recorded water, blended the way games do an engine: from a trickle to a torrent, by the power the water loses there, and deeper the stronger it is.
 - **Gaps** let it through: between pickets, under doors, through slits, also askew to everything, and a sheet of metal as thin as nothing holds it. Every wall and every thing in a map is searched for ways through at points 3 cm apart.
-- **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge leaves it as drops and threads at the true edge.
+- **Edges** count, also finer than the squares the pool is worked out in: a thin wall holds water back as high as it is, and what runs over a ledge leaves it as drops and threads at the true edge. Where water ends is decided by the thing it stands at, round or askew, for each point of the picture, not by the squares it is worked out in.
+- **What drives** has water under it, between its wheels, and a bow wave before it.
 - **A whole map** is under water, not only the place where one stands: squares of 25 cm round whoever looks, squares of two metres for all the rest, up to 1.5 km across. Both are one body of water. What runs over the border between them is handed on, to the last litre, and waves go through. Rain falls on all of it that lies under the open sky.
 - **People and things** push it aside and are pushed back. Debris floats, drifts and breaks (`debris.hpp`; not drawn here).
 
